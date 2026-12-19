@@ -18,6 +18,9 @@ For humans and AI agents working in this repo.
 ## Code style
 
 - TypeScript for app code
+- **Always import with `@/`** via `tsconfig.json` paths (Expo Metro reads this — no Babel alias plugin)
+  - Good: `import { APP_NAME } from '@/constants/app'`
+  - Bad: `import { APP_NAME } from '../../constants/app'`
 - Keep screens thin; put SQL and business logic in `db/` / helpers
 - Name files clearly: `ExpenseForm.tsx`, `useMonthSummary.ts`, etc.
 - Avoid drive-by refactors and unrelated files
@@ -36,8 +39,9 @@ For humans and AI agents working in this repo.
 
 ## Testing
 
-- User has an **ADB emulator**
+- Preferred emulator: **Medium_Phone_API_37.0**
 - After UI or functionality changes, **test on the emulator yourself**
+- If Metro/Expo is already running, **reuse it** — do not start another server; refresh/reload instead
 - Fix UI/UX and functional issues before finishing
 
 ## Agent notes

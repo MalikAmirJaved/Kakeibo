@@ -2,7 +2,8 @@
 
 ## Status
 
-Project docs only. App not scaffolded yet.
+Expo TypeScript app scaffolded. Hello World screen live. Uniwind / nav / DB still pending.
+
 
 ## Milestones
 
@@ -15,10 +16,12 @@ Project docs only. App not scaffolded yet.
 
 ### M1 — Scaffold
 
-- [ ] Create Expo TypeScript app
+- [x] Create Expo TypeScript app
+- [x] Hello World Kakeibo screen
 - [ ] Install Uniwind + latest Tailwind
 - [ ] Install React Navigation, expo-sqlite, Zustand, RHF, date-fns
 - [ ] Basic tab shell (Home, History, Add, Budget)
+
 
 ### M2 — Database
 

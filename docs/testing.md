@@ -2,8 +2,10 @@
 
 ## Device
 
-- User has an **ADB Android emulator** available.
+- Preferred emulator: **Medium_Phone_API_37.0**
 - After UI or functionality changes, the agent should **run and verify on the emulator** — do not only assume it works.
+- If Metro / Expo is already running: **do not start another server** — reuse it and refresh/reload the app.
+- With multiple emulators, target Medium_Phone_API_37.0 explicitly (`adb -s <serial>`).
 
 ## What to verify after changes
 

@@ -8,13 +8,24 @@ Personal budget app (Kakeibo). Offline-only. No login. No server.
 |-------|--------|-------|
 | Framework | Expo (managed) + React Native | Mobile app |
 | Language | TypeScript | Strict preferred |
-| Styling | Uniwind + latest Tailwind CSS | Primary UI approach |
-| Navigation | React Navigation | Native stack + bottom tabs |
-| Local DB | expo-sqlite | Only persistence layer |
-| State | Zustand | Client/UI state |
-| Forms | React Hook Form | Add/edit expense & budget forms |
-| Dates | date-fns | Month ranges, formatting |
+| Styling | Uniwind + latest Tailwind CSS | Primary UI approach (not installed yet) |
+| Navigation | React Navigation | Native stack + bottom tabs (not installed yet) |
+| Local DB | expo-sqlite | Only persistence layer (not installed yet) |
+| State | Zustand | Client/UI state (not installed yet) |
+| Forms | React Hook Form | Add/edit expense & budget forms (not installed yet) |
+| Dates | date-fns | Month ranges, formatting (not installed yet) |
 | Icons | @expo/vector-icons | Built into Expo |
+
+## Installed versions (scaffold)
+
+| Package | Version |
+|---------|---------|
+| expo | ~58.1.4 |
+| react | 19.3.0 |
+| react-native | 0.88.2 |
+| expo-status-bar | ~58.0.6 |
+| typescript | ~6.0.3 |
+| @types/react | ~19.3.0 |
 
 ## Optional (later)
 
@@ -32,13 +43,8 @@ Personal budget app (Kakeibo). Offline-only. No login. No server.
 - NativeWind (use Uniwind instead)
 - Server sync
 
-## Install targets (update when scaffolded)
+## Still to install
 
-Fill exact package versions after `npx create-expo-app` and installs:
-
-- `expo`
-- `react` / `react-native`
-- `typescript`
 - `uniwind` + `tailwindcss`
 - `@react-navigation/native`
 - `@react-navigation/native-stack`
