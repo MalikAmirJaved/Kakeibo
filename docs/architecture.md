@@ -30,17 +30,19 @@ src/
 
 App entry: `index.ts` → `src/App.tsx`. Keep UI under `src/` so Uniwind (`src/global.css`) can scan `className`s. Files outside `src/` need `@source` in `global.css`.
 
-Navigation: root **native stack** (`Tabs`, `EditExpense` modal) with bottom tabs (`Home`, `Add`, `History`, `Budget`, `Review`).
+Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `Add`, `History`, `Budget`, `Review`, and `EditExpense` (modal) push from there with Back.
+
 
 ## Screens (v1)
 
 | Screen | Job |
 |--------|-----|
-| Home | Current month overview |
+| Home | Month summary + clear links to every other screen |
 | Add Expense | Create transaction |
-| Categories / Budget | Income, currency, custom categories, JSON backup |
-| History | Past transactions by month |
-| Review | Monthly summary + spend-by-type bars |
+| Expenses (History) | List / edit / delete by month |
+| Budgets & income | Income, currency, categories, JSON backup |
+| Month review | Summary + spend-by-type bars |
+
 
 
 ## Data model (minimal)

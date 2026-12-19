@@ -1,23 +1,17 @@
 import { EmptyState } from '@/components/EmptyState';
 import { MonthPager } from '@/components/MonthPager';
 import { Screen } from '@/components/Screen';
-import type { RootStackParamList, RootTabParamList } from '@/navigation/types';
+import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import { monthLabel } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
-import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { addMonths } from 'date-fns';
 import { Alert, Pressable, Text, View } from 'react-native';
 
-type HistoryNav = CompositeNavigationProp<
-  BottomTabNavigationProp<RootTabParamList, 'History'>,
-  NativeStackNavigationProp<RootStackParamList>
->;
-
 export function HistoryScreen() {
-  const navigation = useNavigation<HistoryNav>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { selectedMonth, setSelectedMonth, transactions, settings, removeExpense } = useAppStore();
 
   const shiftMonth = (delta: number) => {
@@ -39,14 +33,14 @@ export function HistoryScreen() {
 
   return (
     <Screen
-      title="History"
+      title="Expenses"
       subtitle={monthLabel(selectedMonth)}
       right={<MonthPager onPrev={() => shiftMonth(-1)} onNext={() => shiftMonth(1)} />}
     >
       {transactions.length === 0 ? (
         <EmptyState
-          title="Nothing this month"
-          message="Add an expense or switch months."
+          title="No expenses this month"
+          message="Add one, or switch to another month."
           actionLabel="Add expense"
           onAction={() => navigation.navigate('Add')}
         />

@@ -10,8 +10,9 @@ v1 complete: tabs + edit modal, SQLite, expenses, budgets, custom categories, re
 
 - [x] Product constraints (offline, no login)
 - [x] Tech stack chosen (Expo, Uniwind, SQLite, etc.)
-- [x] Navigation: React Navigation bottom tabs + stack for edit
+- [x] Navigation: React Navigation stack; Home as hub (no bottom tabs)
 - [x] Default currency: PKR (editable later via settings table)
+
 
 ### M1 — Scaffold
 
@@ -19,7 +20,8 @@ v1 complete: tabs + edit modal, SQLite, expenses, budgets, custom categories, re
 - [x] Hello World Kakeibo screen
 - [x] Install Uniwind + latest Tailwind
 - [x] Install React Navigation, expo-sqlite, Zustand, RHF, date-fns
-- [x] Basic tab shell (Home, History, Add, Budget, Review)
+- [x] Stack shell (Home hub → History, Add, Budget, Review)
+
 
 ### M2 — Database
 

@@ -125,16 +125,8 @@ export function EditExpenseScreen({ navigation, route }: Props) {
   }
 
   return (
-    <Screen
-      title="Edit expense"
-      subtitle={`Currency: ${settings.currency}`}
-      scroll={false}
-      right={
-        <Pressable onPress={() => navigation.goBack()} className="rounded-lg bg-white px-3 py-2">
-          <Text className="text-sm font-medium text-stone-800">Close</Text>
-        </Pressable>
-      }
-    >
+    <Screen title="Edit expense" subtitle={`Amounts in ${settings.currency}`} scroll={false}>
+
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ gap: 16, paddingBottom: 32 }}

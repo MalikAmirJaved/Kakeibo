@@ -9,7 +9,7 @@ Personal budget app (Kakeibo). Offline-only. No login. No server.
 | Framework | Expo (managed) + React Native | Mobile app |
 | Language | TypeScript | Strict preferred |
 | Styling | Uniwind + Tailwind CSS v4 | `src/global.css` + `className` |
-| Navigation | React Navigation | Bottom tabs |
+| Navigation | React Navigation | Native stack; Home hub (no tabs) |
 | Local DB | expo-sqlite | Only persistence layer |
 | State | Zustand | App data + refresh |
 | Forms | React Hook Form | Add expense |
@@ -34,7 +34,7 @@ Personal budget app (Kakeibo). Offline-only. No login. No server.
 | react-hook-form | ^7.94.0 |
 | date-fns | ^4.4.0 |
 | @react-navigation/native | ^7.5.4 |
-| @react-navigation/bottom-tabs | ^7.23.0 |
+| @react-navigation/native-stack | ^7.21.3 |
 | react-native-screens | ~4.31.0 |
 | react-native-safe-area-context | ~5.11.1 |
 

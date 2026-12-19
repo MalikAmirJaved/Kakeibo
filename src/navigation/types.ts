@@ -1,12 +1,8 @@
-export type RootTabParamList = {
+export type RootStackParamList = {
   Home: undefined;
   Add: undefined;
   History: undefined;
   Budget: undefined;
   Review: undefined;
-};
-
-export type RootStackParamList = {
-  Tabs: undefined;
   EditExpense: { transactionId: number };
 };

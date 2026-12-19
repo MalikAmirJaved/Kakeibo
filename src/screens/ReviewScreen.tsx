@@ -41,15 +41,17 @@ export function ReviewScreen() {
 
   return (
     <Screen
-      title="Review"
+      title="Month review"
       subtitle={monthLabel(selectedMonth)}
+
       right={<MonthPager onPrev={() => shiftMonth(-1)} onNext={() => shiftMonth(1)} />}
     >
       <View className="gap-2 rounded-2xl bg-stone-900 px-4 py-4">
-        <Text className="text-sm text-stone-300">Month snapshot</Text>
+        <Text className="text-sm text-stone-300">Total spent</Text>
         <Text className="text-3xl font-bold text-white">
-          {formatMoney(monthSpent, settings.currency)} spent
+          {formatMoney(monthSpent, settings.currency)}
         </Text>
+
         <Text className="text-sm text-stone-300">
           Income {formatMoney(income, settings.currency)} ·{' '}
           <Text className={leftover >= 0 ? 'text-emerald-300' : 'text-rose-300'}>

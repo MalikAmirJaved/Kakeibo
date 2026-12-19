@@ -1,6 +1,9 @@
 import { Screen } from '@/components/Screen';
+import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import { isValidISODate, toISODate } from '@/utils/dates';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
@@ -13,6 +16,7 @@ import {
 } from 'react-native';
 
 
+
 type FormValues = {
   amount: string;
   note: string;
@@ -20,9 +24,11 @@ type FormValues = {
 };
 
 export function AddExpenseScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { categories, addExpense, settings } = useAppStore();
   const [categoryId, setCategoryId] = useState<number | null>(categories[0]?.id ?? null);
   const [saving, setSaving] = useState(false);
+
 
   useEffect(() => {
     if (categoryId == null && categories[0]) {
@@ -64,8 +70,9 @@ export function AddExpenseScreen() {
         date,
       });
       reset({ amount: '', note: '', date: toISODate() });
-      Alert.alert('Saved', 'Expense added.');
+      navigation.goBack();
     } catch (error) {
+
       Alert.alert('Could not save', error instanceof Error ? error.message : 'Try again.');
     } finally {
       setSaving(false);
@@ -74,7 +81,8 @@ export function AddExpenseScreen() {
 
 
   return (
-    <Screen title="Add expense" subtitle={`Currency: ${settings.currency}`} scroll={false}>
+    <Screen title="Add expense" subtitle={`Amounts in ${settings.currency}`} scroll={false}>
+
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ gap: 16, paddingBottom: 32 }}

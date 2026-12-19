@@ -164,7 +164,8 @@ export function BudgetScreen() {
   };
 
   return (
-    <Screen title="Budget" subtitle="Income, categories, and backup">
+    <Screen title="Budgets & income" subtitle="Set limits and manage categories">
+
       <View className="gap-2 rounded-2xl bg-white px-4 py-4">
         <Text className="text-sm font-medium text-stone-700">Monthly income</Text>
         <TextInput
