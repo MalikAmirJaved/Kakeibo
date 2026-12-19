@@ -2,6 +2,7 @@ import { Screen } from '@/components/Screen';
 import { getTransactionById } from '@/db/transactions';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
+import { isValidISODate } from '@/utils/dates';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -14,6 +15,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EditExpense'>;
 
@@ -74,6 +76,11 @@ export function EditExpenseScreen({ navigation, route }: Props) {
       Alert.alert('Pick a category', 'Choose where this expense belongs.');
       return;
     }
+    const date = values.date.trim();
+    if (!isValidISODate(date)) {
+      Alert.alert('Invalid date', 'Use a real date like 2026-12-19.');
+      return;
+    }
 
     try {
       setSaving(true);
@@ -82,7 +89,7 @@ export function EditExpenseScreen({ navigation, route }: Props) {
         amount,
         categoryId,
         note: values.note,
-        date: values.date,
+        date,
       });
       navigation.goBack();
     } catch (error) {
@@ -91,6 +98,7 @@ export function EditExpenseScreen({ navigation, route }: Props) {
       setSaving(false);
     }
   });
+
 
   const onDelete = () => {
     Alert.alert('Delete expense?', 'This cannot be undone.', [
@@ -205,16 +213,24 @@ export function EditExpenseScreen({ navigation, route }: Props) {
         <Pressable
           onPress={onSubmit}
           disabled={saving || formState.isSubmitting}
-          className="items-center rounded-2xl bg-stone-900 py-4 active:bg-stone-800"
+          accessibilityRole="button"
+          accessibilityLabel="Save expense changes"
+          className="min-h-12 items-center justify-center rounded-2xl bg-stone-900 py-4 active:bg-stone-800"
         >
           <Text className="text-base font-semibold text-white">
             {saving ? 'Saving…' : 'Save changes'}
           </Text>
         </Pressable>
 
-        <Pressable onPress={onDelete} className="items-center rounded-2xl border border-rose-300 py-4">
+        <Pressable
+          onPress={onDelete}
+          accessibilityRole="button"
+          accessibilityLabel="Delete expense"
+          className="min-h-12 items-center justify-center rounded-2xl border border-rose-300 py-4"
+        >
           <Text className="text-base font-semibold text-rose-700">Delete expense</Text>
         </Pressable>
+
       </ScrollView>
     </Screen>
   );

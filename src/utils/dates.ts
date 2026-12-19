@@ -22,3 +22,12 @@ export function monthRange(date: Date = new Date()): { start: string; end: strin
 export function parseDate(value: string): Date {
   return parseISO(value);
 }
+
+/** Accepts YYYY-MM-DD and rejects nonsense calendar dates. */
+export function isValidISODate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = parseISO(value);
+  if (Number.isNaN(parsed.getTime())) return false;
+  return format(parsed, 'yyyy-MM-dd') === value;
+}
+

@@ -25,3 +25,8 @@ export async function setSetting(key: string, value: string): Promise<void> {
 export async function setMonthlyIncome(amount: number): Promise<void> {
   await setSetting('monthly_income', String(amount));
 }
+
+export async function setCurrency(currency: string): Promise<void> {
+  await setSetting('currency', currency.trim().toUpperCase() || 'PKR');
+}
+

@@ -1,6 +1,7 @@
 import { listCategories, updateCategoryBudget } from '@/db/categories';
 import { initDatabase } from '@/db';
-import { getSettings, setMonthlyIncome } from '@/db/settings';
+import { getSettings, setCurrency, setMonthlyIncome } from '@/db/settings';
+
 import {
   createTransaction,
   deleteTransaction,
@@ -41,7 +42,9 @@ type AppState = {
   removeExpense: (id: number) => Promise<void>;
   saveCategoryBudget: (id: number, amount: number) => Promise<void>;
   saveMonthlyIncome: (amount: number) => Promise<void>;
+  saveCurrency: (currency: string) => Promise<void>;
 };
+
 
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -107,6 +110,11 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   saveMonthlyIncome: async (amount) => {
     await setMonthlyIncome(amount);
+    await get().refresh();
+  },
+
+  saveCurrency: async (currency) => {
+    await setCurrency(currency);
     await get().refresh();
   },
 }));

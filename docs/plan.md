@@ -40,9 +40,11 @@ Core v1 flows live: tabs + edit modal, SQLite, add/edit/delete expense, home sum
 ### M4 — Review & polish
 
 - [x] Monthly review summary
-- [ ] Empty states, validation, basic accessibility (partial)
+- [x] Empty states with next actions, date validation, basic a11y labels
+- [x] Currency editable in Budget; Home month pager + income nudge
 - [ ] Optional charts
 - [ ] Optional export/import
+
 
 ## Build order
 

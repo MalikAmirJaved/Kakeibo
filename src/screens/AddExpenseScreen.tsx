@@ -1,6 +1,6 @@
 import { Screen } from '@/components/Screen';
 import { useAppStore } from '@/store/useAppStore';
-import { toISODate } from '@/utils/dates';
+import { isValidISODate, toISODate } from '@/utils/dates';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+
 
 type FormValues = {
   amount: string;
@@ -48,6 +49,11 @@ export function AddExpenseScreen() {
       Alert.alert('Pick a category', 'Choose where this expense belongs.');
       return;
     }
+    const date = values.date.trim() || toISODate();
+    if (!isValidISODate(date)) {
+      Alert.alert('Invalid date', 'Use a real date like 2026-12-19.');
+      return;
+    }
 
     try {
       setSaving(true);
@@ -55,7 +61,7 @@ export function AddExpenseScreen() {
         amount,
         categoryId,
         note: values.note,
-        date: values.date || toISODate(),
+        date,
       });
       reset({ amount: '', note: '', date: toISODate() });
       Alert.alert('Saved', 'Expense added.');
@@ -65,6 +71,7 @@ export function AddExpenseScreen() {
       setSaving(false);
     }
   });
+
 
   return (
     <Screen title="Add expense" subtitle={`Currency: ${settings.currency}`} scroll={false}>
@@ -88,7 +95,9 @@ export function AddExpenseScreen() {
                 placeholder="0"
                 value={value}
                 onChangeText={onChange}
+                accessibilityLabel="Expense amount"
               />
+
             )}
           />
         </View>
@@ -148,12 +157,15 @@ export function AddExpenseScreen() {
         <Pressable
           onPress={onSubmit}
           disabled={saving || formState.isSubmitting}
-          className="items-center rounded-2xl bg-stone-900 py-4 active:bg-stone-800"
+          accessibilityRole="button"
+          accessibilityLabel="Save expense"
+          className="min-h-12 items-center justify-center rounded-2xl bg-stone-900 py-4 active:bg-stone-800"
         >
           <Text className="text-base font-semibold text-white">
             {saving ? 'Saving…' : 'Save expense'}
           </Text>
         </Pressable>
+
       </ScrollView>
     </Screen>
   );

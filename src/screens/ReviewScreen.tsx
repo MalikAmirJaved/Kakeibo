@@ -1,4 +1,5 @@
 import { EmptyState } from '@/components/EmptyState';
+import { MonthPager } from '@/components/MonthPager';
 import { Screen } from '@/components/Screen';
 import { CATEGORY_TYPE_LABELS } from '@/constants/categories';
 import { useAppStore } from '@/store/useAppStore';
@@ -6,7 +7,7 @@ import type { CategoryType } from '@/types';
 import { monthLabel } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
 import { addMonths } from 'date-fns';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 const TYPE_ORDER: CategoryType[] = ['needs', 'wants', 'culture', 'unexpected'];
 
@@ -21,8 +22,8 @@ export function ReviewScreen() {
     transactions,
   } = useAppStore();
 
-  const shiftMonth = async (delta: number) => {
-    await setSelectedMonth(addMonths(selectedMonth, delta));
+  const shiftMonth = (delta: number) => {
+    void setSelectedMonth(addMonths(selectedMonth, delta));
   };
 
   const byType = TYPE_ORDER.map((type) => {
@@ -40,16 +41,7 @@ export function ReviewScreen() {
     <Screen
       title="Review"
       subtitle={monthLabel(selectedMonth)}
-      right={
-        <View className="flex-row gap-2">
-          <Pressable onPress={() => void shiftMonth(-1)} className="rounded-lg bg-white px-3 py-2">
-            <Text className="text-sm font-medium text-stone-800">Prev</Text>
-          </Pressable>
-          <Pressable onPress={() => void shiftMonth(1)} className="rounded-lg bg-white px-3 py-2">
-            <Text className="text-sm font-medium text-stone-800">Next</Text>
-          </Pressable>
-        </View>
-      }
+      right={<MonthPager onPrev={() => shiftMonth(-1)} onNext={() => shiftMonth(1)} />}
     >
       <View className="gap-2 rounded-2xl bg-stone-900 px-4 py-4">
         <Text className="text-sm text-stone-300">Month snapshot</Text>
@@ -97,9 +89,11 @@ export function ReviewScreen() {
       <View className="rounded-2xl border border-stone-200 bg-white px-4 py-4">
         <Text className="text-base font-semibold text-stone-900">Quick reflection</Text>
         <Text className="mt-2 text-sm leading-5 text-stone-600">
-          {leftover >= 0
-            ? 'You stayed within income this month. Check Wants vs Needs if you want to save more next month.'
-            : 'Spending passed income this month. Review Wants and Unexpected first, then adjust budgets.'}
+          {income <= 0
+            ? 'Set monthly income in Budget to get a clearer leftover and savings picture.'
+            : leftover >= 0
+              ? 'You stayed within income this month. Check Wants vs Needs if you want to save more next month.'
+              : 'Spending passed income this month. Review Wants and Unexpected first, then adjust budgets.'}
         </Text>
       </View>
     </Screen>
