@@ -18,9 +18,11 @@ For humans and AI agents working in this repo.
 ## Code style
 
 - TypeScript for app code
-- **Always import with `@/`** via `tsconfig.json` paths (Expo Metro reads this — no Babel alias plugin)
+- **Always import with `@/`** → `src/` via `tsconfig.json` (Expo Metro — no Babel alias plugin)
   - Good: `import { APP_NAME } from '@/constants/app'`
   - Bad: `import { APP_NAME } from '../../constants/app'`
+- Style with Uniwind `className` (import `@/global.css` in `src/App.tsx`)
+- Keep screens/components under `src/` — Uniwind only scans from `src/global.css` downward
 - Keep screens thin; put SQL and business logic in `db/` / helpers
 - Name files clearly: `ExpenseForm.tsx`, `useMonthSummary.ts`, etc.
 - Avoid drive-by refactors and unrelated files

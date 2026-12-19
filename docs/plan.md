@@ -2,7 +2,8 @@
 
 ## Status
 
-Expo TypeScript app scaffolded. Hello World screen live. Uniwind / nav / DB still pending.
+Expo + Uniwind Hello World live. Navigation / DB still pending.
+
 
 
 ## Milestones
@@ -18,7 +19,7 @@ Expo TypeScript app scaffolded. Hello World screen live. Uniwind / nav / DB stil
 
 - [x] Create Expo TypeScript app
 - [x] Hello World Kakeibo screen
-- [ ] Install Uniwind + latest Tailwind
+- [x] Install Uniwind + latest Tailwind
 - [ ] Install React Navigation, expo-sqlite, Zustand, RHF, date-fns
 - [ ] Basic tab shell (Home, History, Add, Budget)
 

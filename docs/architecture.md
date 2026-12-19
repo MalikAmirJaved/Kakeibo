@@ -11,10 +11,12 @@ UI (Expo RN + Uniwind)
 
 No network layer. No auth layer.
 
-## Suggested folders (when app exists)
+## Suggested folders
 
 ```
-app/ or src/
+src/
+  global.css    # Tailwind + Uniwind entry
+  constants/
   screens/
   components/
   navigation/
@@ -22,8 +24,11 @@ app/ or src/
   store/        # Zustand stores
   types/
   utils/        # dates, currency format
-  constants/    # default categories, etc.
 ```
+
+`@/*` maps to `./src/*`.
+
+App entry: `index.ts` → `src/App.tsx`. Keep UI under `src/` so Uniwind (`src/global.css`) can scan `className`s. Files outside `src/` need `@source` in `global.css`.
 
 Adjust to Expo Router vs React Navigation once scaffolding choice is locked. Default plan: **React Navigation** (not Expo Router) unless we decide otherwise.
 

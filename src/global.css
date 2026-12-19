@@ -1,0 +1,5 @@
+@import 'tailwindcss';
+@import 'uniwind';
+
+/* Scan app code under src (css lives here as app root for Tailwind) */
+@source './**/*.{tsx,ts,jsx,js}';

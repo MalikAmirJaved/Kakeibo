@@ -2,7 +2,10 @@
 
 ## Device
 
-- Preferred emulator: **Medium_Phone_API_37.0**
+- Preferred emulator: **Medium_Phone_API_37.0** (Kakeibo Metro on **8082**)
+- Do **not** touch ecommerce Metro **8081** / **Pixel_10_Pro_XL** when working on Kakeibo
+- Never use `expo start --android` with multiple emulators — it can open the wrong device. Use `adb -s <Medium_Phone serial>` only.
+- Never close/kill Medium_Phone or Pixel emulators. If Metro restart is needed, stop only the **8082** Metro/Node process, then `expo start --port 8082` (no `--android`).
 - After UI or functionality changes, the agent should **run and verify on the emulator** — do not only assume it works.
 - If Metro / Expo is already running: **do not start another server** — reuse it and refresh/reload the app.
 - With multiple emulators, target Medium_Phone_API_37.0 explicitly (`adb -s <serial>`).

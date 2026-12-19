@@ -8,7 +8,8 @@ Personal budget app (Kakeibo). Offline-only. No login. No server.
 |-------|--------|-------|
 | Framework | Expo (managed) + React Native | Mobile app |
 | Language | TypeScript | Strict preferred |
-| Styling | Uniwind + latest Tailwind CSS | Primary UI approach (not installed yet) |
+| Styling | Uniwind + Tailwind CSS v4 | `src/global.css` + `className` |
+
 | Navigation | React Navigation | Native stack + bottom tabs (not installed yet) |
 | Local DB | expo-sqlite | Only persistence layer (not installed yet) |
 | State | Zustand | Client/UI state (not installed yet) |
@@ -26,6 +27,8 @@ Personal budget app (Kakeibo). Offline-only. No login. No server.
 | expo-status-bar | ~58.0.6 |
 | typescript | ~6.0.3 |
 | @types/react | ~19.3.0 |
+| tailwindcss | ^4.3.5 |
+| uniwind | ^1.14.1 |
 
 ## Optional (later)
 
@@ -45,7 +48,6 @@ Personal budget app (Kakeibo). Offline-only. No login. No server.
 
 ## Still to install
 
-- `uniwind` + `tailwindcss`
 - `@react-navigation/native`
 - `@react-navigation/native-stack`
 - `@react-navigation/bottom-tabs`
