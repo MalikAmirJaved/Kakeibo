@@ -69,13 +69,6 @@ export function HomeScreen() {
       </View>
 
       <HomeLink
-        primary
-        title="Add expense"
-        subtitle="Write down what you spent"
-        onPress={() => navigation.navigate('Add')}
-      />
-
-      <HomeLink
         title="See expenses"
         subtitle="List and edit this month’s spending"
         onPress={() => navigation.navigate('History')}
