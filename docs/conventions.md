@@ -49,3 +49,4 @@ For humans and AI agents working in this repo.
 - This folder is the shared context for other AI agents
 - Do not invent backend requirements
 - Do not start large features outside the active milestone without asking
+- After every successful change set, **send a ready-to-use commit message** in chat (do not create the git commit unless the user asks)
