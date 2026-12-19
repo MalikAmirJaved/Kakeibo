@@ -1,0 +1,76 @@
+# Architecture
+
+## High-level
+
+```
+UI (Expo RN + Uniwind)
+  → Zustand (UI / session state)
+  → Repositories / DB helpers
+  → expo-sqlite (local only)
+```
+
+No network layer. No auth layer.
+
+## Suggested folders (when app exists)
+
+```
+app/ or src/
+  screens/
+  components/
+  navigation/
+  db/           # schema, migrations, queries
+  store/        # Zustand stores
+  types/
+  utils/        # dates, currency format
+  constants/    # default categories, etc.
+```
+
+Adjust to Expo Router vs React Navigation once scaffolding choice is locked. Default plan: **React Navigation** (not Expo Router) unless we decide otherwise.
+
+## Screens (v1)
+
+| Screen | Job |
+|--------|-----|
+| Home | Current month overview |
+| Add Expense | Create transaction |
+| Categories / Budget | Manage categories & limits |
+| History | Past transactions by month |
+| Review | Simple monthly summary |
+
+## Data model (minimal)
+
+### `categories`
+
+| Field | Type | Notes |
+|-------|------|-------|
+| id | integer PK | |
+| name | text | |
+| type | text | needs / wants / culture / unexpected (or custom) |
+| budget_amount | real | Monthly limit |
+| color | text | Optional UI |
+| sort_order | integer | |
+| created_at | text | ISO |
+
+### `transactions`
+
+| Field | Type | Notes |
+|-------|------|-------|
+| id | integer PK | |
+| amount | real | Always positive; type distinguishes expense/income if needed |
+| category_id | integer FK | Nullable for uncategorized |
+| note | text | Optional |
+| date | text | ISO date |
+| created_at | text | ISO |
+
+### `settings`
+
+| Field | Type | Notes |
+|-------|------|-------|
+| key | text PK | e.g. `currency`, `monthly_income`, `month_start_day` |
+| value | text | Store as string; parse in app |
+
+## Rules for agents
+
+- Prefer SQLite queries in one `db/` module — do not scatter raw SQL in screens
+- Keep UI dumb; load/save through store or repository helpers
+- Do not add network calls or auth without an explicit product decision

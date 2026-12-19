@@ -1,0 +1,42 @@
+# Product
+
+## What is Kakeibo
+
+Kakeibo is a Japanese household budgeting method:
+
+1. Record income
+2. Plan spending by category
+3. Track actual spending
+4. Review the month (what went well / what to change)
+
+Classic category groups: **Needs**, **Wants**, **Culture**, **Unexpected**.
+
+## App goals
+
+- Simple personal budget tracker on phone
+- Fully offline
+- Fast to log expenses
+- Clear monthly view: planned vs spent
+
+## Hard constraints
+
+- **No login**
+- **No server**
+- **Local database only** (device storage)
+- Expo React Native app
+
+## Core features (v1)
+
+- Set monthly income (optional but recommended)
+- Define categories + monthly budget amounts
+- Add / edit / delete expenses
+- Home: this month budget vs spent
+- History: list filtered by month
+- Simple monthly review summary
+
+## Non-goals (v1)
+
+- Multi-user / shared households
+- Bank sync
+- Cloud backup (export/import may come later)
+- Social / accounts
