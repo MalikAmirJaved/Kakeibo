@@ -27,14 +27,15 @@ Classic category groups: **Needs**, **Wants**, **Culture**, **Unexpected**.
 
 ## Core features (v1)
 
-- Set monthly income (optional but recommended)
+- Add / edit / delete income entries (like expenses)
 - Define categories + monthly budget amounts
 - Add / edit / delete expenses
-- Home: this month budget vs spent
-- History: list filtered by month
+- Home: income vs spent for the month
+- Money log: income + expenses by month
 - Simple monthly review summary (+ spend bars)
 - Custom categories (add / edit / delete)
 - Local JSON export / import (device only)
+
 
 ## Non-goals (v1)
 

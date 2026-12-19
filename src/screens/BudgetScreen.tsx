@@ -21,24 +21,19 @@ export function BudgetScreen() {
   const {
     categories,
     settings,
-    saveMonthlyIncome,
     saveCurrency,
     spentByCategory,
     addCategory,
     editCategory,
     removeCategory,
     refresh,
+    monthIncome,
   } = useAppStore();
 
-  const [incomeText, setIncomeText] = useState(String(settings.monthlyIncome || ''));
   const [currencyText, setCurrencyText] = useState(settings.currency);
-  const [savingMoney, setSavingMoney] = useState(false);
+  const [savingCurrency, setSavingCurrency] = useState(false);
   const [busyBackup, setBusyBackup] = useState(false);
   const [editor, setEditor] = useState<EditorState>({ mode: 'closed' });
-
-  useEffect(() => {
-    setIncomeText(String(settings.monthlyIncome || ''));
-  }, [settings.monthlyIncome]);
 
   useEffect(() => {
     setCurrencyText(settings.currency);
@@ -46,26 +41,20 @@ export function BudgetScreen() {
 
   const totalLimit = categories.reduce((sum, item) => sum + item.budget_amount, 0);
 
-  const saveMoneyBasics = async () => {
-    const income = Number(incomeText);
+  const saveCurrencyOnly = async () => {
     const currency = currencyText.trim().toUpperCase();
-    if (!Number.isFinite(income) || income < 0) {
-      Alert.alert('Check income', 'Enter your monthly income as 0 or more.');
-      return;
-    }
     if (!/^[A-Z]{3}$/.test(currency)) {
       Alert.alert('Check currency', 'Use a 3-letter code like PKR or USD.');
       return;
     }
     try {
-      setSavingMoney(true);
-      await saveMonthlyIncome(income);
+      setSavingCurrency(true);
       await saveCurrency(currency);
-      Alert.alert('Saved', 'Income and currency updated.');
+      Alert.alert('Saved', `Currency set to ${currency}.`);
     } catch (error) {
       Alert.alert('Could not save', error instanceof Error ? error.message : 'Try again.');
     } finally {
-      setSavingMoney(false);
+      setSavingCurrency(false);
     }
   };
 
@@ -133,8 +122,8 @@ export function BudgetScreen() {
 
   return (
     <Screen
-      title="Budgets & income"
-      subtitle="How much you earn, and limits for each category"
+      title="Budgets"
+      subtitle="Category limits, currency, and backup"
       right={
         <Pressable
           onPress={() => navigation.goBack()}
@@ -146,47 +135,48 @@ export function BudgetScreen() {
         </Pressable>
       }
     >
-      <View className="gap-3 rounded-2xl bg-white px-4 py-4">
-        <Text className="text-base font-semibold text-stone-900">1. Your money</Text>
-        <Text className="text-sm leading-5 text-stone-500">
-          Set what you earn this month and which currency to show.
+      <View className="gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4">
+        <Text className="text-base font-semibold text-emerald-950">Income this month</Text>
+        <Text className="text-2xl font-bold text-emerald-950">
+          {formatMoney(monthIncome, settings.currency)}
         </Text>
-
-        <View className="gap-2">
-          <Text className="text-sm font-medium text-stone-700">Monthly income</Text>
-          <TextInput
-            className="rounded-xl border border-stone-300 px-4 py-3 text-base text-stone-900"
-            keyboardType="decimal-pad"
-            value={incomeText}
-            onChangeText={setIncomeText}
-            accessibilityLabel="Monthly income"
-            placeholder="e.g. 80000"
-          />
-        </View>
-
-        <View className="gap-2">
-          <Text className="text-sm font-medium text-stone-700">Currency</Text>
-          <TextInput
-            className="rounded-xl border border-stone-300 px-4 py-3 text-base text-stone-900"
-            autoCapitalize="characters"
-            autoCorrect={false}
-            maxLength={3}
-            value={currencyText}
-            onChangeText={setCurrencyText}
-            accessibilityLabel="Currency"
-            placeholder="PKR"
-          />
-        </View>
-
+        <Text className="text-sm leading-5 text-emerald-900">
+          Add each paycheck or payment from Home → Add income (same idea as expenses).
+        </Text>
         <Pressable
-          onPress={() => void saveMoneyBasics()}
-          disabled={savingMoney}
+          onPress={() => navigation.navigate('AddIncome')}
           accessibilityRole="button"
-          accessibilityLabel="Save income and currency"
+          accessibilityLabel="Add income"
+          className="mt-1 min-h-11 items-center justify-center rounded-xl bg-emerald-800 py-3"
+        >
+          <Text className="font-semibold text-white">Add income</Text>
+        </Pressable>
+      </View>
+
+      <View className="gap-3 rounded-2xl bg-white px-4 py-4">
+        <Text className="text-base font-semibold text-stone-900">1. Currency</Text>
+        <Text className="text-sm leading-5 text-stone-500">
+          Choose how money amounts are shown in the app.
+        </Text>
+        <TextInput
+          className="rounded-xl border border-stone-300 px-4 py-3 text-base text-stone-900"
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={3}
+          value={currencyText}
+          onChangeText={setCurrencyText}
+          accessibilityLabel="Currency"
+          placeholder="PKR"
+        />
+        <Pressable
+          onPress={() => void saveCurrencyOnly()}
+          disabled={savingCurrency}
+          accessibilityRole="button"
+          accessibilityLabel="Save currency"
           className="min-h-11 items-center justify-center rounded-xl bg-stone-900 py-3"
         >
           <Text className="font-semibold text-white">
-            {savingMoney ? 'Saving…' : 'Save income & currency'}
+            {savingCurrency ? 'Saving…' : 'Save currency'}
           </Text>
         </Pressable>
       </View>
@@ -311,9 +301,7 @@ export function BudgetScreen() {
           }
           await addCategory(values);
         }}
-        onDelete={
-          editor.mode === 'edit' ? () => confirmDelete(editor.category) : undefined
-        }
+        onDelete={editor.mode === 'edit' ? () => confirmDelete(editor.category) : undefined}
       />
     </Screen>
   );

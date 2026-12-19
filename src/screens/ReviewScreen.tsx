@@ -19,21 +19,22 @@ export function ReviewScreen() {
     categories,
     spentByCategory,
     monthSpent,
+    monthIncome,
     settings,
     transactions,
   } = useAppStore();
 
   const byType = TYPE_ORDER.map((type) => {
-
     const typeCategories = categories.filter((c) => c.type === type);
     const budget = typeCategories.reduce((sum, c) => sum + c.budget_amount, 0);
     const spent = typeCategories.reduce((sum, c) => sum + (spentByCategory[c.id] ?? 0), 0);
     return { type, budget, spent, count: typeCategories.length };
   });
 
-  const income = settings.monthlyIncome;
-  const leftover = income - monthSpent;
-  const savingsRate = income > 0 ? Math.round((leftover / income) * 100) : 0;
+  const expenseCount = transactions.filter((item) => item.kind !== 'income').length;
+  const leftover = monthIncome - monthSpent;
+  const savingsRate = monthIncome > 0 ? Math.round((leftover / monthIncome) * 100) : 0;
+
 
   return (
     <Screen
@@ -56,15 +57,15 @@ export function ReviewScreen() {
         </Text>
 
         <Text className="text-sm text-stone-300">
-          Income {formatMoney(income, settings.currency)} ·{' '}
+          Income {formatMoney(monthIncome, settings.currency)} ·{' '}
           <Text className={leftover >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
             {formatMoney(leftover, settings.currency)} left
           </Text>
         </Text>
         <Text className="text-sm text-stone-400">
-          {transactions.length} expense{transactions.length === 1 ? '' : 's'} · savings rate{' '}
-          {savingsRate}%
+          {expenseCount} expense{expenseCount === 1 ? '' : 's'} · savings rate {savingsRate}%
         </Text>
+
       </View>
 
       <SpendBarChart
@@ -102,11 +103,12 @@ export function ReviewScreen() {
       <View className="rounded-2xl border border-stone-200 bg-white px-4 py-4">
         <Text className="text-base font-semibold text-stone-900">Quick reflection</Text>
         <Text className="mt-2 text-sm leading-5 text-stone-600">
-          {income <= 0
-            ? 'Set monthly income in Budget to get a clearer leftover and savings picture.'
+          {monthIncome <= 0
+            ? 'Add income entries on Home so leftover and savings make sense.'
             : leftover >= 0
               ? 'You stayed within income this month. Check Wants vs Needs if you want to save more next month.'
               : 'Spending passed income this month. Review Wants and Unexpected first, then adjust budgets.'}
+
         </Text>
       </View>
     </Screen>

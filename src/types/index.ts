@@ -1,5 +1,7 @@
 export type CategoryType = 'needs' | 'wants' | 'culture' | 'unexpected';
 
+export type TransactionKind = 'expense' | 'income';
+
 export type Category = {
   id: number;
   name: string;
@@ -17,6 +19,7 @@ export type Transaction = {
   note: string;
   date: string;
   created_at: string;
+  kind: TransactionKind;
 };
 
 export type TransactionWithCategory = Transaction & {
@@ -27,5 +30,6 @@ export type TransactionWithCategory = Transaction & {
 
 export type AppSettings = {
   currency: string;
+  /** @deprecated Prefer logged income entries; kept for backup compatibility. */
   monthlyIncome: number;
 };

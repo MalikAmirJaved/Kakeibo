@@ -35,7 +35,7 @@ export function EditExpenseScreen({ navigation, route }: Props) {
       try {
         const row = await getTransactionById(transactionId);
         if (!active) return;
-        if (!row) {
+        if (!row || row.kind === 'income') {
           Alert.alert('Not found', 'This expense was deleted.');
           navigation.goBack();
           return;

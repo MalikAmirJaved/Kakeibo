@@ -21,6 +21,7 @@ export async function migrate(): Promise<void> {
       note TEXT NOT NULL DEFAULT '',
       date TEXT NOT NULL,
       created_at TEXT NOT NULL,
+      kind TEXT NOT NULL DEFAULT 'expense',
       FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
     );
 
@@ -29,4 +30,12 @@ export async function migrate(): Promise<void> {
       value TEXT NOT NULL
     );
   `);
+
+  const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(transactions)');
+  const hasKind = columns.some((column) => column.name === 'kind');
+  if (!hasKind) {
+    await db.execAsync(
+      `ALTER TABLE transactions ADD COLUMN kind TEXT NOT NULL DEFAULT 'expense'`,
+    );
+  }
 }

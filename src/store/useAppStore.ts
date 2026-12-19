@@ -11,12 +11,20 @@ import {
   createTransaction,
   deleteTransaction,
   getMonthSpentByCategory,
+  getMonthTotalIncome,
   getMonthTotalSpent,
   listTransactionsForMonth,
   updateTransaction,
 } from '@/db/transactions';
 import type { AppSettings, Category, CategoryType, TransactionWithCategory } from '@/types';
 import { create } from 'zustand';
+
+type MoneyInput = {
+  amount: number;
+  note: string;
+  date: string;
+  categoryId?: number | null;
+};
 
 type AppState = {
   ready: boolean;
@@ -27,24 +35,19 @@ type AppState = {
   transactions: TransactionWithCategory[];
   spentByCategory: Record<number, number>;
   monthSpent: number;
+  monthIncome: number;
   settings: AppSettings;
   init: () => Promise<void>;
   refresh: () => Promise<void>;
   setSelectedMonth: (month: Date) => Promise<void>;
-  addExpense: (input: {
-    amount: number;
-    categoryId: number | null;
-    note: string;
-    date: string;
-  }) => Promise<void>;
-  updateExpense: (input: {
-    id: number;
-    amount: number;
-    categoryId: number | null;
-    note: string;
-    date: string;
-  }) => Promise<void>;
+  addExpense: (input: MoneyInput & { categoryId: number | null }) => Promise<void>;
+  addIncome: (input: MoneyInput) => Promise<void>;
+  updateExpense: (
+    input: MoneyInput & { id: number; categoryId: number | null },
+  ) => Promise<void>;
+  updateIncome: (input: MoneyInput & { id: number }) => Promise<void>;
   removeExpense: (id: number) => Promise<void>;
+  removeTransaction: (id: number) => Promise<void>;
   saveCategoryBudget: (id: number, amount: number) => Promise<void>;
   addCategory: (input: {
     name: string;
@@ -71,6 +74,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   transactions: [],
   spentByCategory: {},
   monthSpent: 0,
+  monthIncome: 0,
   settings: { currency: 'PKR', monthlyIncome: 0 },
 
   init: async () => {
@@ -88,14 +92,23 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   refresh: async () => {
     const month = get().selectedMonth;
-    const [categories, transactions, spentByCategory, monthSpent, settings] = await Promise.all([
-      listCategories(),
-      listTransactionsForMonth(month),
-      getMonthSpentByCategory(month),
-      getMonthTotalSpent(month),
-      getSettings(),
-    ]);
-    set({ categories, transactions, spentByCategory, monthSpent, settings });
+    const [categories, transactions, spentByCategory, monthSpent, monthIncome, settings] =
+      await Promise.all([
+        listCategories(),
+        listTransactionsForMonth(month),
+        getMonthSpentByCategory(month),
+        getMonthTotalSpent(month),
+        getMonthTotalIncome(month),
+        getSettings(),
+      ]);
+    set({
+      categories,
+      transactions,
+      spentByCategory,
+      monthSpent,
+      monthIncome,
+      settings,
+    });
   },
 
   setSelectedMonth: async (month) => {
@@ -104,16 +117,57 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   addExpense: async (input) => {
-    await createTransaction(input);
+    await createTransaction({
+      amount: input.amount,
+      categoryId: input.categoryId,
+      note: input.note,
+      date: input.date,
+      kind: 'expense',
+    });
+    await get().refresh();
+  },
+
+  addIncome: async (input) => {
+    await createTransaction({
+      amount: input.amount,
+      categoryId: null,
+      note: input.note,
+      date: input.date,
+      kind: 'income',
+    });
     await get().refresh();
   },
 
   updateExpense: async (input) => {
-    await updateTransaction(input);
+    await updateTransaction({
+      id: input.id,
+      amount: input.amount,
+      categoryId: input.categoryId,
+      note: input.note,
+      date: input.date,
+      kind: 'expense',
+    });
+    await get().refresh();
+  },
+
+  updateIncome: async (input) => {
+    await updateTransaction({
+      id: input.id,
+      amount: input.amount,
+      categoryId: null,
+      note: input.note,
+      date: input.date,
+      kind: 'income',
+    });
     await get().refresh();
   },
 
   removeExpense: async (id) => {
+    await deleteTransaction(id);
+    await get().refresh();
+  },
+
+  removeTransaction: async (id) => {
     await deleteTransaction(id);
     await get().refresh();
   },

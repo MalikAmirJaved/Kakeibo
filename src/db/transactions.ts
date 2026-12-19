@@ -1,22 +1,35 @@
 import { getDb } from '@/db/client';
-import type { Transaction, TransactionWithCategory } from '@/types';
+import type { Transaction, TransactionKind, TransactionWithCategory } from '@/types';
 import { monthRange } from '@/utils/dates';
+
+const SELECT_WITH_CATEGORY = `
+  SELECT t.*,
+         c.name as category_name,
+         c.type as category_type,
+         c.color as category_color
+  FROM transactions t
+  LEFT JOIN categories c ON c.id = t.category_id
+`;
+
+function normalizeKind(kind: string | null | undefined): TransactionKind {
+  return kind === 'income' ? 'income' : 'expense';
+}
+
+function mapRow(row: TransactionWithCategory): TransactionWithCategory {
+  return { ...row, kind: normalizeKind(row.kind) };
+}
 
 export async function listTransactionsForMonth(month: Date): Promise<TransactionWithCategory[]> {
   const db = await getDb();
   const { start, end } = monthRange(month);
-  return db.getAllAsync<TransactionWithCategory>(
-    `SELECT t.*,
-            c.name as category_name,
-            c.type as category_type,
-            c.color as category_color
-     FROM transactions t
-     LEFT JOIN categories c ON c.id = t.category_id
+  const rows = await db.getAllAsync<TransactionWithCategory>(
+    `${SELECT_WITH_CATEGORY}
      WHERE t.date >= ? AND t.date <= ?
      ORDER BY t.date DESC, t.id DESC`,
     start,
     end,
   );
+  return rows.map(mapRow);
 }
 
 export async function createTransaction(input: {
@@ -24,16 +37,18 @@ export async function createTransaction(input: {
   categoryId: number | null;
   note: string;
   date: string;
+  kind?: TransactionKind;
 }): Promise<void> {
   const db = await getDb();
   await db.runAsync(
-    `INSERT INTO transactions (amount, category_id, note, date, created_at)
-     VALUES (?, ?, ?, ?, ?)`,
+    `INSERT INTO transactions (amount, category_id, note, date, created_at, kind)
+     VALUES (?, ?, ?, ?, ?, ?)`,
     input.amount,
     input.categoryId,
     input.note.trim(),
     input.date,
     new Date().toISOString(),
+    input.kind ?? 'expense',
   );
 }
 
@@ -43,8 +58,24 @@ export async function updateTransaction(input: {
   categoryId: number | null;
   note: string;
   date: string;
+  kind?: TransactionKind;
 }): Promise<void> {
   const db = await getDb();
+  if (input.kind) {
+    await db.runAsync(
+      `UPDATE transactions
+       SET amount = ?, category_id = ?, note = ?, date = ?, kind = ?
+       WHERE id = ?`,
+      input.amount,
+      input.categoryId,
+      input.note.trim(),
+      input.date,
+      input.kind,
+      input.id,
+    );
+    return;
+  }
+
   await db.runAsync(
     `UPDATE transactions
      SET amount = ?, category_id = ?, note = ?, date = ?
@@ -60,16 +91,11 @@ export async function updateTransaction(input: {
 export async function getTransactionById(id: number): Promise<TransactionWithCategory | null> {
   const db = await getDb();
   const row = await db.getFirstAsync<TransactionWithCategory>(
-    `SELECT t.*,
-            c.name as category_name,
-            c.type as category_type,
-            c.color as category_color
-     FROM transactions t
-     LEFT JOIN categories c ON c.id = t.category_id
+    `${SELECT_WITH_CATEGORY}
      WHERE t.id = ?`,
     id,
   );
-  return row ?? null;
+  return row ? mapRow(row) : null;
 }
 
 export async function deleteTransaction(id: number): Promise<void> {
@@ -77,14 +103,13 @@ export async function deleteTransaction(id: number): Promise<void> {
   await db.runAsync('DELETE FROM transactions WHERE id = ?', id);
 }
 
-
 export async function getMonthSpentByCategory(month: Date): Promise<Record<number, number>> {
   const db = await getDb();
   const { start, end } = monthRange(month);
   const rows = await db.getAllAsync<{ category_id: number | null; total: number }>(
     `SELECT category_id, SUM(amount) as total
      FROM transactions
-     WHERE date >= ? AND date <= ?
+     WHERE date >= ? AND date <= ? AND kind = 'expense'
      GROUP BY category_id`,
     start,
     end,
@@ -101,7 +126,22 @@ export async function getMonthTotalSpent(month: Date): Promise<number> {
   const db = await getDb();
   const { start, end } = monthRange(month);
   const row = await db.getFirstAsync<{ total: number | null }>(
-    `SELECT SUM(amount) as total FROM transactions WHERE date >= ? AND date <= ?`,
+    `SELECT SUM(amount) as total
+     FROM transactions
+     WHERE date >= ? AND date <= ? AND kind = 'expense'`,
+    start,
+    end,
+  );
+  return row?.total ?? 0;
+}
+
+export async function getMonthTotalIncome(month: Date): Promise<number> {
+  const db = await getDb();
+  const { start, end } = monthRange(month);
+  const row = await db.getFirstAsync<{ total: number | null }>(
+    `SELECT SUM(amount) as total
+     FROM transactions
+     WHERE date >= ? AND date <= ? AND kind = 'income'`,
     start,
     end,
   );

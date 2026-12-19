@@ -1,5 +1,6 @@
 import { getDb } from '@/db/client';
-import type { Category, CategoryType, Transaction } from '@/types';
+import type { Category, CategoryType, Transaction, TransactionKind } from '@/types';
+
 
 export type BackupPayload = {
   version: 1;
@@ -57,10 +58,21 @@ export function parseBackupPayload(raw: string): BackupPayload {
     }
   }
 
+  const transactions: Transaction[] = [];
   for (const tx of payload.transactions) {
     if (!tx || typeof tx.amount !== 'number' || typeof tx.date !== 'string') {
       throw new Error('Backup has an invalid transaction.');
     }
+    const kind: TransactionKind = tx.kind === 'income' ? 'income' : 'expense';
+    transactions.push({
+      id: Number(tx.id),
+      amount: tx.amount,
+      category_id: tx.category_id ?? null,
+      note: tx.note ?? '',
+      date: tx.date,
+      created_at: tx.created_at || new Date().toISOString(),
+      kind,
+    });
   }
 
   return {
@@ -68,9 +80,10 @@ export function parseBackupPayload(raw: string): BackupPayload {
     exportedAt: typeof payload.exportedAt === 'string' ? payload.exportedAt : new Date().toISOString(),
     settings: payload.settings as Record<string, string>,
     categories: payload.categories as Category[],
-    transactions: payload.transactions as Transaction[],
+    transactions,
   };
 }
+
 
 /** Replaces all local data with the backup. Offline only. */
 export async function restoreBackupPayload(payload: BackupPayload): Promise<void> {
@@ -108,15 +121,17 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
 
     for (const tx of payload.transactions) {
       await db.runAsync(
-        `INSERT INTO transactions (id, amount, category_id, note, date, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO transactions (id, amount, category_id, note, date, created_at, kind)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
         tx.id,
         tx.amount,
         tx.category_id,
         tx.note ?? '',
         tx.date,
         tx.created_at || new Date().toISOString(),
+        tx.kind === 'income' ? 'income' : 'expense',
       );
     }
+
   });
 }

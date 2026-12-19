@@ -37,10 +37,11 @@ Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`
 
 | Screen | Job |
 |--------|-----|
-| Home | Month summary + clear links to every other screen |
-| Add Expense | Create transaction (modal from +) |
-| Expenses (History) | List / edit / delete by month |
-| Budgets & income | Money basics + category limit list; add/edit in sheet; backup secondary |
+| Home | Month summary + links; + adds expense; Add income sheet |
+| Add Expense / Add Income | Bottom sheets to log money out / in |
+| Money log (History) | Income + expenses by month |
+| Budgets | Currency, category limits, backup; income via Add income |
+
 
 | Month review | Summary + spend-by-type bars |
 
@@ -65,11 +66,13 @@ Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`
 | Field | Type | Notes |
 |-------|------|-------|
 | id | integer PK | |
-| amount | real | Always positive; type distinguishes expense/income if needed |
-| category_id | integer FK | Nullable for uncategorized |
-| note | text | Optional |
+| amount | real | Always positive |
+| kind | text | `expense` or `income` |
+| category_id | integer FK | Nullable; used for expenses |
+| note | text | Optional (income source / expense note) |
 | date | text | ISO date |
 | created_at | text | ISO |
+
 
 ### `settings`
 
