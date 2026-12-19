@@ -30,7 +30,7 @@ src/
 
 App entry: `index.ts` → `src/App.tsx`. Keep UI under `src/` so Uniwind (`src/global.css`) can scan `className`s. Files outside `src/` need `@source` in `global.css`.
 
-Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`, `Budget`, and `Review` push (system/gesture back). `Add` and `EditExpense` open as modals with Close.
+Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`, `Budget`, and `Review` push (system/gesture back). `Add` and `EditExpense` open as **bottom sheets** (transparent modal + rounded sheet, tap dimmed area to dismiss).
 
 
 ## Screens (v1)

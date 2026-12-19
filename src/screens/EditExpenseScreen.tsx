@@ -1,4 +1,4 @@
-import { Screen } from '@/components/Screen';
+import { BottomSheet } from '@/components/BottomSheet';
 import { getTransactionById } from '@/db/transactions';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
@@ -6,16 +6,7 @@ import { isValidISODate } from '@/utils/dates';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-
+import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EditExpense'>;
 
@@ -35,6 +26,8 @@ export function EditExpenseScreen({ navigation, route }: Props) {
   const { control, handleSubmit, reset, formState } = useForm<FormValues>({
     defaultValues: { amount: '', note: '', date: '' },
   });
+
+  const close = () => navigation.goBack();
 
   useEffect(() => {
     let active = true;
@@ -91,14 +84,13 @@ export function EditExpenseScreen({ navigation, route }: Props) {
         note: values.note,
         date,
       });
-      navigation.goBack();
+      close();
     } catch (error) {
       Alert.alert('Could not save', error instanceof Error ? error.message : 'Try again.');
     } finally {
       setSaving(false);
     }
   });
-
 
   const onDelete = () => {
     Alert.alert('Delete expense?', 'This cannot be undone.', [
@@ -109,7 +101,7 @@ export function EditExpenseScreen({ navigation, route }: Props) {
         onPress: () => {
           void (async () => {
             await removeExpense(transactionId);
-            navigation.goBack();
+            close();
           })();
         },
       },
@@ -118,126 +110,108 @@ export function EditExpenseScreen({ navigation, route }: Props) {
 
   if (loading) {
     return (
-      <View className="flex-1 items-center justify-center bg-stone-100">
-        <ActivityIndicator size="large" color="#1c1917" />
-      </View>
+      <BottomSheet title="Edit expense" onClose={close}>
+        <View className="items-center py-10">
+          <ActivityIndicator size="large" color="#1c1917" />
+        </View>
+      </BottomSheet>
     );
   }
 
   return (
-    <Screen
+    <BottomSheet
       title="Edit expense"
       subtitle={`Amounts in ${settings.currency}`}
-      scroll={false}
-      right={
-        <Pressable
-          onPress={() => navigation.goBack()}
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          className="rounded-lg bg-white px-3 py-2"
-        >
-          <Text className="text-sm font-medium text-stone-800">Close</Text>
-        </Pressable>
-      }
+      onClose={close}
     >
-      <ScrollView
+      <View className="gap-2">
+        <Text className="text-sm font-medium text-stone-700">Amount</Text>
+        <Controller
+          control={control}
+          name="amount"
+          rules={{ required: true }}
+          render={({ field: { onChange, value } }) => (
+            <TextInput
+              className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-lg text-stone-900"
+              keyboardType="decimal-pad"
+              value={value}
+              onChangeText={onChange}
+            />
+          )}
+        />
+      </View>
 
-        style={{ flex: 1 }}
-        contentContainerStyle={{ gap: 16, paddingBottom: 32 }}
-        className="flex-1"
-        keyboardShouldPersistTaps="handled"
+      <View className="gap-2">
+        <Text className="text-sm font-medium text-stone-700">Category</Text>
+        <View className="flex-row flex-wrap gap-2">
+          {categories.map((category) => {
+            const selected = category.id === categoryId;
+            return (
+              <Pressable
+                key={category.id}
+                onPress={() => setCategoryId(category.id)}
+                className={`rounded-full px-3 py-2 ${selected ? 'bg-stone-900' : 'border border-stone-300 bg-white'}`}
+              >
+                <Text className={`text-sm ${selected ? 'text-white' : 'text-stone-800'}`}>
+                  {category.name}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      <View className="gap-2">
+        <Text className="text-sm font-medium text-stone-700">Date (YYYY-MM-DD)</Text>
+        <Controller
+          control={control}
+          name="date"
+          render={({ field: { onChange, value } }) => (
+            <TextInput
+              className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900"
+              autoCapitalize="none"
+              value={value}
+              onChangeText={onChange}
+            />
+          )}
+        />
+      </View>
+
+      <View className="gap-2">
+        <Text className="text-sm font-medium text-stone-700">Note (optional)</Text>
+        <Controller
+          control={control}
+          name="note"
+          render={({ field: { onChange, value } }) => (
+            <TextInput
+              className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900"
+              value={value}
+              onChangeText={onChange}
+            />
+          )}
+        />
+      </View>
+
+      <Pressable
+        onPress={onSubmit}
+        disabled={saving || formState.isSubmitting}
+        accessibilityRole="button"
+        accessibilityLabel="Save expense changes"
+        className="min-h-12 items-center justify-center rounded-2xl bg-stone-900 py-4 active:bg-stone-800"
       >
+        <Text className="text-base font-semibold text-white">
+          {saving ? 'Saving…' : 'Save changes'}
+        </Text>
+      </Pressable>
 
-        <View className="gap-2">
-          <Text className="text-sm font-medium text-stone-700">Amount</Text>
-          <Controller
-            control={control}
-            name="amount"
-            rules={{ required: true }}
-            render={({ field: { onChange, value } }) => (
-              <TextInput
-                className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-lg text-stone-900"
-                keyboardType="decimal-pad"
-                value={value}
-                onChangeText={onChange}
-              />
-            )}
-          />
-        </View>
-
-        <View className="gap-2">
-          <Text className="text-sm font-medium text-stone-700">Category</Text>
-          <View className="flex-row flex-wrap gap-2">
-            {categories.map((category) => {
-              const selected = category.id === categoryId;
-              return (
-                <Pressable
-                  key={category.id}
-                  onPress={() => setCategoryId(category.id)}
-                  className={`rounded-full px-3 py-2 ${selected ? 'bg-stone-900' : 'border border-stone-300 bg-white'}`}
-                >
-                  <Text className={`text-sm ${selected ? 'text-white' : 'text-stone-800'}`}>
-                    {category.name}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        <View className="gap-2">
-          <Text className="text-sm font-medium text-stone-700">Date (YYYY-MM-DD)</Text>
-          <Controller
-            control={control}
-            name="date"
-            render={({ field: { onChange, value } }) => (
-              <TextInput
-                className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900"
-                autoCapitalize="none"
-                value={value}
-                onChangeText={onChange}
-              />
-            )}
-          />
-        </View>
-
-        <View className="gap-2">
-          <Text className="text-sm font-medium text-stone-700">Note (optional)</Text>
-          <Controller
-            control={control}
-            name="note"
-            render={({ field: { onChange, value } }) => (
-              <TextInput
-                className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900"
-                value={value}
-                onChangeText={onChange}
-              />
-            )}
-          />
-        </View>
-
-        <Pressable
-          onPress={onSubmit}
-          disabled={saving || formState.isSubmitting}
-          accessibilityRole="button"
-          accessibilityLabel="Save expense changes"
-          className="min-h-12 items-center justify-center rounded-2xl bg-stone-900 py-4 active:bg-stone-800"
-        >
-          <Text className="text-base font-semibold text-white">
-            {saving ? 'Saving…' : 'Save changes'}
-          </Text>
-        </Pressable>
-
-        <Pressable
-          onPress={onDelete}
-          accessibilityRole="button"
-          accessibilityLabel="Delete expense"
-          className="min-h-12 items-center justify-center rounded-2xl border border-rose-300 py-4"
-        >
-          <Text className="text-base font-semibold text-rose-700">Delete expense</Text>
-        </Pressable>
-
-      </ScrollView>
-    </Screen>
+      <Pressable
+        onPress={onDelete}
+        accessibilityRole="button"
+        accessibilityLabel="Delete expense"
+        className="min-h-12 items-center justify-center rounded-2xl border border-rose-300 py-4"
+      >
+        <Text className="text-base font-semibold text-rose-700">Delete expense</Text>
+      </Pressable>
+    </BottomSheet>
   );
 }
