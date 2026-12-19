@@ -81,15 +81,27 @@ export function AddExpenseScreen() {
 
 
   return (
-    <Screen title="Add expense" subtitle={`Amounts in ${settings.currency}`} scroll={false}>
-
+    <Screen
+      title="Add expense"
+      subtitle={`Amounts in ${settings.currency}`}
+      scroll={false}
+      right={
+        <Pressable
+          onPress={() => navigation.goBack()}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          className="rounded-lg bg-white px-3 py-2"
+        >
+          <Text className="text-sm font-medium text-stone-800">Close</Text>
+        </Pressable>
+      }
+    >
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ gap: 16, paddingBottom: 32 }}
         className="flex-1"
         keyboardShouldPersistTaps="handled"
       >
-
         <View className="gap-2">
           <Text className="text-sm font-medium text-stone-700">Amount</Text>
           <Controller
@@ -105,7 +117,6 @@ export function AddExpenseScreen() {
                 onChangeText={onChange}
                 accessibilityLabel="Expense amount"
               />
-
             )}
           />
         </View>
@@ -173,8 +184,8 @@ export function AddExpenseScreen() {
             {saving ? 'Saving…' : 'Save expense'}
           </Text>
         </Pressable>
-
       </ScrollView>
     </Screen>
   );
 }
+

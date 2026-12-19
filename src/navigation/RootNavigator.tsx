@@ -13,10 +13,17 @@ export function RootNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
       <Stack.Screen name="Home" component={HomeScreen} />
-      <Stack.Screen name="Add" component={AddExpenseScreen} />
       <Stack.Screen name="History" component={HistoryScreen} />
       <Stack.Screen name="Budget" component={BudgetScreen} />
       <Stack.Screen name="Review" component={ReviewScreen} />
+      <Stack.Screen
+        name="Add"
+        component={AddExpenseScreen}
+        options={{
+          presentation: 'modal',
+          animation: 'slide_from_bottom',
+        }}
+      />
       <Stack.Screen
         name="EditExpense"
         component={EditExpenseScreen}
@@ -25,6 +32,7 @@ export function RootNavigator() {
           animation: 'slide_from_bottom',
         }}
       />
+
     </Stack.Navigator>
   );
 }
