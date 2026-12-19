@@ -40,7 +40,8 @@ Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`
 | Home | Month summary + clear links to every other screen |
 | Add Expense | Create transaction (modal from +) |
 | Expenses (History) | List / edit / delete by month |
-| Budgets & income | Income, currency, categories, JSON backup |
+| Budgets & income | Money basics + category limit list; add/edit in sheet; backup secondary |
+
 | Month review | Summary + spend-by-type bars |
 
 

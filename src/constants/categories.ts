@@ -7,6 +7,15 @@ export const CATEGORY_TYPE_LABELS: Record<CategoryType, string> = {
   unexpected: 'Unexpected',
 };
 
+/** Short plain-language hints for the type picker. */
+export const CATEGORY_TYPE_HINTS: Record<CategoryType, string> = {
+  needs: 'Must-haves like food, rent, bills',
+  wants: 'Nice-to-haves like eating out',
+  culture: 'Learning, books, hobbies',
+  unexpected: 'Surprises and emergencies',
+};
+
+
 export const DEFAULT_CATEGORIES: Array<{
   name: string;
   type: CategoryType;

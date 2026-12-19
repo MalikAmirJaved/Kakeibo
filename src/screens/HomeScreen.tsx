@@ -78,7 +78,8 @@ export function HomeScreen() {
 
       <HomeLink
         title="Budgets & income"
-        subtitle="Set limits, categories, and backup"
+        subtitle="Income, category limits, and backup"
+
         onPress={() => navigation.navigate('Budget')}
       />
 
