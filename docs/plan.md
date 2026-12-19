@@ -2,9 +2,7 @@
 
 ## Status
 
-Expo + Uniwind Hello World live. Navigation / DB still pending.
-
-
+Core v1 flows live: tabs, SQLite, add expense, home summary, history, budgets.
 
 ## Milestones
 
@@ -12,41 +10,41 @@ Expo + Uniwind Hello World live. Navigation / DB still pending.
 
 - [x] Product constraints (offline, no login)
 - [x] Tech stack chosen (Expo, Uniwind, SQLite, etc.)
-- [ ] Confirm navigation style (React Navigation tabs vs Expo Router)
-- [ ] Confirm currency / locale defaults
+- [x] Navigation: React Navigation bottom tabs
+- [x] Default currency: PKR (editable later via settings table)
 
 ### M1 — Scaffold
 
 - [x] Create Expo TypeScript app
 - [x] Hello World Kakeibo screen
 - [x] Install Uniwind + latest Tailwind
-- [ ] Install React Navigation, expo-sqlite, Zustand, RHF, date-fns
-- [ ] Basic tab shell (Home, History, Add, Budget)
-
+- [x] Install React Navigation, expo-sqlite, Zustand, RHF, date-fns
+- [x] Basic tab shell (Home, History, Add, Budget)
 
 ### M2 — Database
 
-- [ ] Schema + open DB on launch
-- [ ] Seed default Kakeibo categories
-- [ ] CRUD for categories and transactions
-- [ ] Settings (currency, monthly income)
+- [x] Schema + open DB on launch
+- [x] Seed default Kakeibo categories
+- [x] CRUD for categories and transactions
+- [x] Settings (currency, monthly income)
 
 ### M3 — Core flows
 
-- [ ] Add expense
-- [ ] Edit / delete expense
-- [ ] Home month summary (budget vs spent)
-- [ ] History list + month filter
-- [ ] Category budget screen
+- [x] Add expense
+- [x] Delete expense (long-press in History)
+- [x] Home month summary (budget vs spent)
+- [x] History list + month filter
+- [x] Category budget screen
+- [ ] Edit expense
 
 ### M4 — Review & polish
 
 - [ ] Monthly review summary
-- [ ] Empty states, validation, basic accessibility
+- [ ] Empty states, validation, basic accessibility (partial)
 - [ ] Optional charts
 - [ ] Optional export/import
 
-## Build order (when coding starts)
+## Build order
 
 1. Expo scaffold + Uniwind
 2. Navigation shell
@@ -57,6 +55,5 @@ Expo + Uniwind Hello World live. Navigation / DB still pending.
 
 ## Open questions
 
-- Default currency?
-- Income as transactions vs settings value?
-- Fixed Kakeibo types only, or fully custom categories?
+- Edit expense flow details
+- Custom categories beyond seeded list?

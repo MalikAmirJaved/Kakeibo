@@ -1,0 +1,27 @@
+import { getDb } from '@/db/client';
+import type { AppSettings } from '@/types';
+
+export async function getSettings(): Promise<AppSettings> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ key: string; value: string }>('SELECT key, value FROM settings');
+  const map = Object.fromEntries(rows.map((row) => [row.key, row.value]));
+
+  return {
+    currency: map.currency ?? 'PKR',
+    monthlyIncome: Number(map.monthly_income ?? '0') || 0,
+  };
+}
+
+export async function setSetting(key: string, value: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `INSERT INTO settings (key, value) VALUES (?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    key,
+    value,
+  );
+}
+
+export async function setMonthlyIncome(amount: number): Promise<void> {
+  await setSetting('monthly_income', String(amount));
+}

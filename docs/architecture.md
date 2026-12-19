@@ -30,7 +30,7 @@ src/
 
 App entry: `index.ts` → `src/App.tsx`. Keep UI under `src/` so Uniwind (`src/global.css`) can scan `className`s. Files outside `src/` need `@source` in `global.css`.
 
-Adjust to Expo Router vs React Navigation once scaffolding choice is locked. Default plan: **React Navigation** (not Expo Router) unless we decide otherwise.
+Navigation: **React Navigation** bottom tabs (`Home`, `Add`, `History`, `Budget`).
 
 ## Screens (v1)
 
