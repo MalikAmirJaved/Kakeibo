@@ -33,6 +33,23 @@ export function HomeScreen() {
       title="Kakeibo"
       subtitle={monthLabel(selectedMonth)}
       right={<MonthPager onPrev={() => shiftMonth(-1)} onNext={() => shiftMonth(1)} />}
+      floatingAction={
+        <Pressable
+          onPress={() => navigation.navigate('Add')}
+          accessibilityRole="button"
+          accessibilityLabel="Add expense"
+          className="h-16 w-16 items-center justify-center rounded-full bg-stone-900 active:bg-stone-800"
+          style={{
+            elevation: 4,
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.2,
+            shadowRadius: 4,
+          }}
+        >
+          <Text className="text-3xl font-light leading-none text-white">+</Text>
+        </Pressable>
+      }
     >
       <View className="rounded-2xl bg-stone-900 px-4 py-5">
         <Text className="text-sm text-stone-300">You spent</Text>

@@ -9,29 +9,47 @@ type Props = {
   children: ReactNode;
   scroll?: boolean;
   right?: ReactNode;
+  floatingAction?: ReactNode;
 };
 
-export function Screen({ title, subtitle, children, scroll = true, right }: Props) {
+export function Screen({
+  title,
+  subtitle,
+  children,
+  scroll = true,
+  right,
+  floatingAction,
+}: Props) {
   const navigation = useNavigation();
   const showBack = navigation.canGoBack();
+  const contentPad = floatingAction
+    ? [styles.bodyContent, styles.bodyContentWithFab]
+    : styles.bodyContent;
 
   const body = scroll ? (
     <ScrollView
       style={styles.body}
-      contentContainerStyle={styles.bodyContent}
+      contentContainerStyle={contentPad}
       className="flex-1"
       keyboardShouldPersistTaps="handled"
     >
       {children}
     </ScrollView>
   ) : (
-    <View style={styles.body} className="flex-1 gap-4 px-4 pb-4 pt-2">
+    <View
+      style={[styles.body, floatingAction ? styles.bodyWithFab : null]}
+      className="flex-1 gap-4 px-4 pb-4 pt-2"
+    >
       {children}
     </View>
   );
 
   return (
-    <SafeAreaView style={styles.root} className="flex-1 bg-stone-100" edges={['top']}>
+    <SafeAreaView
+      style={styles.root}
+      className="flex-1 bg-stone-100"
+      edges={floatingAction ? ['top', 'bottom'] : ['top']}
+    >
       <View className="gap-2 px-4 pb-2 pt-3">
         {showBack ? (
           <Pressable
@@ -52,7 +70,10 @@ export function Screen({ title, subtitle, children, scroll = true, right }: Prop
           {right}
         </View>
       </View>
-      {body}
+      <View style={styles.bodyWrap}>
+        {body}
+        {floatingAction ? <View style={styles.fabSlot} pointerEvents="box-none">{floatingAction}</View> : null}
+      </View>
     </SafeAreaView>
   );
 }
@@ -62,13 +83,29 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f5f5f4',
   },
+  bodyWrap: {
+    flex: 1,
+  },
   body: {
     flex: 1,
+  },
+  bodyWithFab: {
+    paddingBottom: 96,
   },
   bodyContent: {
     gap: 16,
     paddingHorizontal: 16,
     paddingBottom: 32,
     paddingTop: 8,
+  },
+  bodyContentWithFab: {
+    paddingBottom: 108,
+  },
+  fabSlot: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 16,
+    alignItems: 'center',
   },
 });
