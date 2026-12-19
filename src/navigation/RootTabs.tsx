@@ -2,15 +2,10 @@ import { AddExpenseScreen } from '@/screens/AddExpenseScreen';
 import { BudgetScreen } from '@/screens/BudgetScreen';
 import { HistoryScreen } from '@/screens/HistoryScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
+import { ReviewScreen } from '@/screens/ReviewScreen';
 import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-
-export type RootTabParamList = {
-  Home: undefined;
-  Add: undefined;
-  History: undefined;
-  Budget: undefined;
-};
+import type { RootTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 
@@ -61,6 +56,15 @@ export function RootTabs() {
         options={{
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="wallet-outline" color={color} size={size} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Review"
+        component={ReviewScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="pie-chart-outline" color={color} size={size} />
           ),
         }}
       />

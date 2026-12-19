@@ -37,10 +37,46 @@ export async function createTransaction(input: {
   );
 }
 
+export async function updateTransaction(input: {
+  id: number;
+  amount: number;
+  categoryId: number | null;
+  note: string;
+  date: string;
+}): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `UPDATE transactions
+     SET amount = ?, category_id = ?, note = ?, date = ?
+     WHERE id = ?`,
+    input.amount,
+    input.categoryId,
+    input.note.trim(),
+    input.date,
+    input.id,
+  );
+}
+
+export async function getTransactionById(id: number): Promise<TransactionWithCategory | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<TransactionWithCategory>(
+    `SELECT t.*,
+            c.name as category_name,
+            c.type as category_type,
+            c.color as category_color
+     FROM transactions t
+     LEFT JOIN categories c ON c.id = t.category_id
+     WHERE t.id = ?`,
+    id,
+  );
+  return row ?? null;
+}
+
 export async function deleteTransaction(id: number): Promise<void> {
   const db = await getDb();
   await db.runAsync('DELETE FROM transactions WHERE id = ?', id);
 }
+
 
 export async function getMonthSpentByCategory(month: Date): Promise<Record<number, number>> {
   const db = await getDb();

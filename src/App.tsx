@@ -1,5 +1,5 @@
 import '@/global.css';
-import { RootTabs } from '@/navigation/RootTabs';
+import { RootNavigator } from '@/navigation/RootNavigator';
 import { useAppStore } from '@/store/useAppStore';
 import { NavigationContainer } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
@@ -40,9 +40,10 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <NavigationContainer>
-        <RootTabs />
+        <RootNavigator />
         <StatusBar style="dark" />
       </NavigationContainer>
     </SafeAreaProvider>
   );
 }
+

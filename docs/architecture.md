@@ -30,7 +30,7 @@ src/
 
 App entry: `index.ts` → `src/App.tsx`. Keep UI under `src/` so Uniwind (`src/global.css`) can scan `className`s. Files outside `src/` need `@source` in `global.css`.
 
-Navigation: **React Navigation** bottom tabs (`Home`, `Add`, `History`, `Budget`).
+Navigation: root **native stack** (`Tabs`, `EditExpense` modal) with bottom tabs (`Home`, `Add`, `History`, `Budget`, `Review`).
 
 ## Screens (v1)
 

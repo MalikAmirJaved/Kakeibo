@@ -7,6 +7,7 @@ import {
   getMonthSpentByCategory,
   getMonthTotalSpent,
   listTransactionsForMonth,
+  updateTransaction,
 } from '@/db/transactions';
 import type { AppSettings, Category, TransactionWithCategory } from '@/types';
 import { create } from 'zustand';
@@ -30,10 +31,18 @@ type AppState = {
     note: string;
     date: string;
   }) => Promise<void>;
+  updateExpense: (input: {
+    id: number;
+    amount: number;
+    categoryId: number | null;
+    note: string;
+    date: string;
+  }) => Promise<void>;
   removeExpense: (id: number) => Promise<void>;
   saveCategoryBudget: (id: number, amount: number) => Promise<void>;
   saveMonthlyIncome: (amount: number) => Promise<void>;
 };
+
 
 export const useAppStore = create<AppState>((set, get) => ({
   ready: false,
@@ -78,6 +87,11 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   addExpense: async (input) => {
     await createTransaction(input);
+    await get().refresh();
+  },
+
+  updateExpense: async (input) => {
+    await updateTransaction(input);
     await get().refresh();
   },
 

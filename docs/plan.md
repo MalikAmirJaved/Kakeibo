@@ -2,7 +2,7 @@
 
 ## Status
 
-Core v1 flows live: tabs, SQLite, add expense, home summary, history, budgets.
+Core v1 flows live: tabs + edit modal, SQLite, add/edit/delete expense, home summary, history, budgets, monthly review.
 
 ## Milestones
 
@@ -10,7 +10,7 @@ Core v1 flows live: tabs, SQLite, add expense, home summary, history, budgets.
 
 - [x] Product constraints (offline, no login)
 - [x] Tech stack chosen (Expo, Uniwind, SQLite, etc.)
-- [x] Navigation: React Navigation bottom tabs
+- [x] Navigation: React Navigation bottom tabs + stack for edit
 - [x] Default currency: PKR (editable later via settings table)
 
 ### M1 — Scaffold
@@ -19,7 +19,7 @@ Core v1 flows live: tabs, SQLite, add expense, home summary, history, budgets.
 - [x] Hello World Kakeibo screen
 - [x] Install Uniwind + latest Tailwind
 - [x] Install React Navigation, expo-sqlite, Zustand, RHF, date-fns
-- [x] Basic tab shell (Home, History, Add, Budget)
+- [x] Basic tab shell (Home, History, Add, Budget, Review)
 
 ### M2 — Database
 
@@ -35,11 +35,11 @@ Core v1 flows live: tabs, SQLite, add expense, home summary, history, budgets.
 - [x] Home month summary (budget vs spent)
 - [x] History list + month filter
 - [x] Category budget screen
-- [ ] Edit expense
+- [x] Edit expense (History tap → modal)
 
 ### M4 — Review & polish
 
-- [ ] Monthly review summary
+- [x] Monthly review summary
 - [ ] Empty states, validation, basic accessibility (partial)
 - [ ] Optional charts
 - [ ] Optional export/import
@@ -55,5 +55,4 @@ Core v1 flows live: tabs, SQLite, add expense, home summary, history, budgets.
 
 ## Open questions
 
-- Edit expense flow details
 - Custom categories beyond seeded list?

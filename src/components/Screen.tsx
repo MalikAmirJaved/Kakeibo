@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 type Props = {
@@ -12,15 +12,22 @@ type Props = {
 
 export function Screen({ title, subtitle, children, scroll = true, right }: Props) {
   const body = scroll ? (
-    <ScrollView className="flex-1" contentContainerClassName="gap-4 px-4 pb-8 pt-2">
+    <ScrollView
+      style={styles.body}
+      contentContainerStyle={styles.bodyContent}
+      className="flex-1"
+      keyboardShouldPersistTaps="handled"
+    >
       {children}
     </ScrollView>
   ) : (
-    <View className="flex-1 gap-4 px-4 pb-4 pt-2">{children}</View>
+    <View style={styles.body} className="flex-1 gap-4 px-4 pb-4 pt-2">
+      {children}
+    </View>
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-stone-100" edges={['top']}>
+    <SafeAreaView style={styles.root} className="flex-1 bg-stone-100" edges={['top']}>
       <View className="flex-row items-start justify-between gap-3 px-4 pb-2 pt-3">
         <View className="flex-1 gap-1">
           <Text className="text-2xl font-bold text-stone-900">{title}</Text>
@@ -32,3 +39,19 @@ export function Screen({ title, subtitle, children, scroll = true, right }: Prop
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: '#f5f5f4',
+  },
+  body: {
+    flex: 1,
+  },
+  bodyContent: {
+    gap: 16,
+    paddingHorizontal: 16,
+    paddingBottom: 32,
+    paddingTop: 8,
+  },
+});

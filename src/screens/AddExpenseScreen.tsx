@@ -68,7 +68,13 @@ export function AddExpenseScreen() {
 
   return (
     <Screen title="Add expense" subtitle={`Currency: ${settings.currency}`} scroll={false}>
-      <ScrollView className="flex-1" contentContainerClassName="gap-4 pb-8">
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ gap: 16, paddingBottom: 32 }}
+        className="flex-1"
+        keyboardShouldPersistTaps="handled"
+      >
+
         <View className="gap-2">
           <Text className="text-sm font-medium text-stone-700">Amount</Text>
           <Controller
