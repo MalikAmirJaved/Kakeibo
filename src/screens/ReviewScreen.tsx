@@ -1,14 +1,13 @@
 import { EmptyState } from '@/components/EmptyState';
-import { MonthPager } from '@/components/MonthPager';
+import { MonthFilter } from '@/components/MonthFilter';
 import { Screen } from '@/components/Screen';
 import { SpendBarChart } from '@/components/SpendBarChart';
 import { CATEGORY_TYPE_LABELS } from '@/constants/categories';
 import { useAppStore } from '@/store/useAppStore';
 import type { CategoryType } from '@/types';
-import { monthLabel } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
-import { addMonths } from 'date-fns';
 import { Text, View } from 'react-native';
+
 
 
 const TYPE_ORDER: CategoryType[] = ['needs', 'wants', 'culture', 'unexpected'];
@@ -24,11 +23,8 @@ export function ReviewScreen() {
     transactions,
   } = useAppStore();
 
-  const shiftMonth = (delta: number) => {
-    void setSelectedMonth(addMonths(selectedMonth, delta));
-  };
-
   const byType = TYPE_ORDER.map((type) => {
+
     const typeCategories = categories.filter((c) => c.type === type);
     const budget = typeCategories.reduce((sum, c) => sum + c.budget_amount, 0);
     const spent = typeCategories.reduce((sum, c) => sum + (spentByCategory[c.id] ?? 0), 0);
@@ -42,10 +38,17 @@ export function ReviewScreen() {
   return (
     <Screen
       title="Month review"
-      subtitle={monthLabel(selectedMonth)}
-
-      right={<MonthPager onPrev={() => shiftMonth(-1)} onNext={() => shiftMonth(1)} />}
+      subtitle="How this month looks overall"
+      right={
+        <MonthFilter
+          value={selectedMonth}
+          onChange={(month) => {
+            void setSelectedMonth(month);
+          }}
+        />
+      }
     >
+
       <View className="gap-2 rounded-2xl bg-stone-900 px-4 py-4">
         <Text className="text-sm text-stone-300">Total spent</Text>
         <Text className="text-3xl font-bold text-white">

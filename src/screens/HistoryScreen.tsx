@@ -1,22 +1,16 @@
 import { EmptyState } from '@/components/EmptyState';
-import { MonthPager } from '@/components/MonthPager';
+import { MonthFilter } from '@/components/MonthFilter';
 import { Screen } from '@/components/Screen';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
-import { monthLabel } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { addMonths } from 'date-fns';
 import { Alert, Pressable, Text, View } from 'react-native';
 
 export function HistoryScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { selectedMonth, setSelectedMonth, transactions, settings, removeExpense } = useAppStore();
-
-  const shiftMonth = (delta: number) => {
-    void setSelectedMonth(addMonths(selectedMonth, delta));
-  };
 
   const onDelete = (id: number) => {
     Alert.alert('Delete expense?', 'This cannot be undone.', [
@@ -34,9 +28,17 @@ export function HistoryScreen() {
   return (
     <Screen
       title="Expenses"
-      subtitle={monthLabel(selectedMonth)}
-      right={<MonthPager onPrev={() => shiftMonth(-1)} onNext={() => shiftMonth(1)} />}
+      subtitle="Filter the list by month"
+      right={
+        <MonthFilter
+          value={selectedMonth}
+          onChange={(month) => {
+            void setSelectedMonth(month);
+          }}
+        />
+      }
     >
+
       {transactions.length === 0 ? (
         <EmptyState
           title="No expenses this month"

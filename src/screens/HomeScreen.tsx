@@ -1,14 +1,12 @@
 import { EmptyState } from '@/components/EmptyState';
 import { HomeLink } from '@/components/HomeLink';
-import { MonthPager } from '@/components/MonthPager';
+import { MonthFilter } from '@/components/MonthFilter';
 import { Screen } from '@/components/Screen';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
-import { monthLabel } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { addMonths } from 'date-fns';
 import { Pressable, Text, View } from 'react-native';
 
 export function HomeScreen() {
@@ -24,16 +22,20 @@ export function HomeScreen() {
   const left = settings.monthlyIncome - monthSpent;
   const needsIncome = settings.monthlyIncome <= 0;
 
-  const shiftMonth = (delta: number) => {
-    void setSelectedMonth(addMonths(selectedMonth, delta));
-  };
-
   return (
     <Screen
       title="Kakeibo"
-      subtitle={monthLabel(selectedMonth)}
-      right={<MonthPager onPrev={() => shiftMonth(-1)} onNext={() => shiftMonth(1)} />}
+      subtitle="Your spending this month"
+      right={
+        <MonthFilter
+          value={selectedMonth}
+          onChange={(month) => {
+            void setSelectedMonth(month);
+          }}
+        />
+      }
       floatingAction={
+
         <Pressable
           onPress={() => navigation.navigate('Add')}
           accessibilityRole="button"
