@@ -5,8 +5,9 @@ Target: **simple, clear, user-friendly**.
 ## Rules
 
 - **Home is the menu** — no bottom tab bar
-- One job per screen; always show **← Back** when not on Home
-- Few taps to log an expense (Home → Add expense)
+- One job per screen; use the system back gesture / Android back (no in-app Back label)
+- Few taps to log an expense (Home → +)
+
 - Labels in plain language (“Add expense”, “See expenses”, not jargon)
 - Large enough tap targets
 - Clear feedback after save / delete
