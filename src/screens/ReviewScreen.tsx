@@ -1,6 +1,7 @@
 import { EmptyState } from '@/components/EmptyState';
 import { MonthPager } from '@/components/MonthPager';
 import { Screen } from '@/components/Screen';
+import { SpendBarChart } from '@/components/SpendBarChart';
 import { CATEGORY_TYPE_LABELS } from '@/constants/categories';
 import { useAppStore } from '@/store/useAppStore';
 import type { CategoryType } from '@/types';
@@ -8,6 +9,7 @@ import { monthLabel } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
 import { addMonths } from 'date-fns';
 import { Text, View } from 'react-native';
+
 
 const TYPE_ORDER: CategoryType[] = ['needs', 'wants', 'culture', 'unexpected'];
 
@@ -60,6 +62,11 @@ export function ReviewScreen() {
         </Text>
       </View>
 
+      <SpendBarChart
+        rows={byType.map(({ type, spent }) => ({ type, spent }))}
+        currency={settings.currency}
+      />
+
       <Text className="text-base font-semibold text-stone-900">By Kakeibo type</Text>
       {byType.every((row) => row.spent === 0 && row.budget === 0) ? (
         <EmptyState title="Nothing to review" message="Add expenses this month to see a breakdown." />
@@ -85,6 +92,7 @@ export function ReviewScreen() {
           );
         })
       )}
+
 
       <View className="rounded-2xl border border-stone-200 bg-white px-4 py-4">
         <Text className="text-base font-semibold text-stone-900">Quick reflection</Text>

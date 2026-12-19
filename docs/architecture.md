@@ -38,9 +38,10 @@ Navigation: root **native stack** (`Tabs`, `EditExpense` modal) with bottom tabs
 |--------|-----|
 | Home | Current month overview |
 | Add Expense | Create transaction |
-| Categories / Budget | Manage categories & limits |
+| Categories / Budget | Income, currency, custom categories, JSON backup |
 | History | Past transactions by month |
-| Review | Simple monthly summary |
+| Review | Monthly summary + spend-by-type bars |
+
 
 ## Data model (minimal)
 

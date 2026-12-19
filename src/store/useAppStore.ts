@@ -1,7 +1,12 @@
-import { listCategories, updateCategoryBudget } from '@/db/categories';
+import {
+  createCategory,
+  deleteCategory,
+  listCategories,
+  updateCategory,
+  updateCategoryBudget,
+} from '@/db/categories';
 import { initDatabase } from '@/db';
 import { getSettings, setCurrency, setMonthlyIncome } from '@/db/settings';
-
 import {
   createTransaction,
   deleteTransaction,
@@ -10,7 +15,7 @@ import {
   listTransactionsForMonth,
   updateTransaction,
 } from '@/db/transactions';
-import type { AppSettings, Category, TransactionWithCategory } from '@/types';
+import type { AppSettings, Category, CategoryType, TransactionWithCategory } from '@/types';
 import { create } from 'zustand';
 
 type AppState = {
@@ -41,11 +46,21 @@ type AppState = {
   }) => Promise<void>;
   removeExpense: (id: number) => Promise<void>;
   saveCategoryBudget: (id: number, amount: number) => Promise<void>;
+  addCategory: (input: {
+    name: string;
+    type: CategoryType;
+    budgetAmount: number;
+  }) => Promise<void>;
+  editCategory: (input: {
+    id: number;
+    name: string;
+    type: CategoryType;
+    budgetAmount: number;
+  }) => Promise<void>;
+  removeCategory: (id: number) => Promise<void>;
   saveMonthlyIncome: (amount: number) => Promise<void>;
   saveCurrency: (currency: string) => Promise<void>;
 };
-
-
 
 export const useAppStore = create<AppState>((set, get) => ({
   ready: false,
@@ -105,6 +120,21 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   saveCategoryBudget: async (id, amount) => {
     await updateCategoryBudget(id, amount);
+    await get().refresh();
+  },
+
+  addCategory: async (input) => {
+    await createCategory(input);
+    await get().refresh();
+  },
+
+  editCategory: async (input) => {
+    await updateCategory(input);
+    await get().refresh();
+  },
+
+  removeCategory: async (id) => {
+    await deleteCategory(id);
     await get().refresh();
   },
 

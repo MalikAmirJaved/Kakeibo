@@ -2,7 +2,7 @@
 
 ## Status
 
-Core v1 flows live: tabs + edit modal, SQLite, add/edit/delete expense, home summary, history, budgets, monthly review.
+v1 complete: tabs + edit modal, SQLite, expenses, budgets, custom categories, review bars, local JSON backup.
 
 ## Milestones
 
@@ -42,9 +42,9 @@ Core v1 flows live: tabs + edit modal, SQLite, add/edit/delete expense, home sum
 - [x] Monthly review summary
 - [x] Empty states with next actions, date validation, basic a11y labels
 - [x] Currency editable in Budget; Home month pager + income nudge
-- [ ] Optional charts
-- [ ] Optional export/import
-
+- [x] Spend-by-type bars on Review
+- [x] Local JSON export/import (Budget → Backup)
+- [x] Custom categories (add / edit / delete)
 
 ## Build order
 
@@ -54,7 +54,8 @@ Core v1 flows live: tabs + edit modal, SQLite, add/edit/delete expense, home sum
 4. Add expense + list
 5. Budgets + home summary
 6. Review screen
+7. Categories + backup + simple charts
 
 ## Open questions
 
-- Custom categories beyond seeded list?
+- (none for v1)

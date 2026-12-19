@@ -15,6 +15,7 @@ Personal budget app (Kakeibo). Offline-only. No login. No server.
 | Forms | React Hook Form | Add expense |
 | Dates | date-fns | Month ranges, formatting |
 | Icons | @expo/vector-icons | Tab icons |
+| Backup files | expo-file-system + expo-sharing + expo-document-picker | Local JSON export/import |
 
 ## Installed versions
 
@@ -26,6 +27,9 @@ Personal budget app (Kakeibo). Offline-only. No login. No server.
 | uniwind | ^1.14.1 |
 | tailwindcss | ^4.3.5 |
 | expo-sqlite | ~58.0.19 |
+| expo-file-system | ~58.0.18 |
+| expo-sharing | ~58.0.24 |
+| expo-document-picker | ~58.0.5 |
 | zustand | ^5.1.0 |
 | react-hook-form | ^7.94.0 |
 | date-fns | ^4.4.0 |
@@ -33,6 +37,7 @@ Personal budget app (Kakeibo). Offline-only. No login. No server.
 | @react-navigation/bottom-tabs | ^7.23.0 |
 | react-native-screens | ~4.31.0 |
 | react-native-safe-area-context | ~5.11.1 |
+
 
 ## Explicitly out of scope
 

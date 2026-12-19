@@ -32,11 +32,14 @@ Classic category groups: **Needs**, **Wants**, **Culture**, **Unexpected**.
 - Add / edit / delete expenses
 - Home: this month budget vs spent
 - History: list filtered by month
-- Simple monthly review summary
+- Simple monthly review summary (+ spend bars)
+- Custom categories (add / edit / delete)
+- Local JSON export / import (device only)
 
 ## Non-goals (v1)
 
 - Multi-user / shared households
 - Bank sync
-- Cloud backup (export/import may come later)
+- Cloud sync
 - Social / accounts
+
