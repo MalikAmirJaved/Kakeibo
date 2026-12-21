@@ -1,13 +1,14 @@
 import { BottomSheet } from '@/components/BottomSheet';
+import { DateTimePickerField } from '@/components/DateTimePickerField';
 import { getTransactionById } from '@/db/transactions';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import { isValidDateTime, normalizeDateTime } from '@/utils/dates';
-
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native';
+
 
 const INCOME_SOURCES = ['Salary', 'Freelance', 'Gift', 'Other'];
 
@@ -170,22 +171,13 @@ export function EditIncomeScreen({ navigation, route }: Props) {
         />
       </View>
 
-      <View className="gap-2">
-        <Text className="text-sm font-medium text-stone-700">Date & time (YYYY-MM-DD HH:mm)</Text>
-
-        <Controller
-          control={control}
-          name="date"
-          render={({ field: { onChange, value } }) => (
-            <TextInput
-              className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900"
-              autoCapitalize="none"
-              value={value}
-              onChangeText={onChange}
-            />
-          )}
-        />
-      </View>
+      <Controller
+        control={control}
+        name="date"
+        render={({ field: { onChange, value } }) => (
+          <DateTimePickerField value={value} onChange={onChange} />
+        )}
+      />
 
       <Pressable
         onPress={onSubmit}
