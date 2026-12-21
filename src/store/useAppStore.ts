@@ -47,7 +47,6 @@ type AppState = {
   ready: boolean;
   loading: boolean;
   error: string | null;
-  selectedMonth: Date;
   categories: Category[];
   wallets: Wallet[];
   incomeSources: IncomeSource[];
@@ -59,7 +58,6 @@ type AppState = {
   settings: AppSettings;
   init: () => Promise<void>;
   refresh: () => Promise<void>;
-  setSelectedMonth: (month: Date) => Promise<void>;
   setSelectedWalletId: (walletId: number) => Promise<void>;
   addExpense: (input: MoneyInput & { categoryId: number | null }) => Promise<void>;
   addIncome: (input: MoneyInput & { incomeSource: string }) => Promise<void>;
@@ -96,7 +94,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   ready: false,
   loading: false,
   error: null,
-  selectedMonth: new Date(),
   categories: [],
   wallets: [],
   incomeSources: [],
@@ -132,7 +129,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   refresh: async () => {
-    const month = get().selectedMonth;
+    const month = new Date();
     const main = await getMainWallet();
 
     const [
@@ -174,11 +171,6 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
 
-
-  setSelectedMonth: async (month) => {
-    set({ selectedMonth: month });
-    await get().refresh();
-  },
 
   setSelectedWalletId: async (walletId) => {
     set({ selectedWalletId: walletId });

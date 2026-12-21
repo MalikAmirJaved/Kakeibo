@@ -1,6 +1,5 @@
 import { EmptyState } from '@/components/EmptyState';
 import { HomeTile } from '@/components/HomeTile';
-import { MonthFilter } from '@/components/MonthFilter';
 import { Screen } from '@/components/Screen';
 import { chipClassName } from '@/components/formStyles';
 import type { RootStackParamList } from '@/navigation/types';
@@ -15,8 +14,6 @@ import { Pressable, Text, View } from 'react-native';
 export function HomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const {
-    selectedMonth,
-    setSelectedMonth,
     monthSpent,
     monthIncome,
     settings,
@@ -47,14 +44,6 @@ export function HomeScreen() {
     <Screen
       title="Kakeibo"
       subtitle="This month at a glance"
-      right={
-        <MonthFilter
-          value={selectedMonth}
-          onChange={(month) => {
-            void setSelectedMonth(month);
-          }}
-        />
-      }
       floatingAction={
         <Pressable
           onPress={() => navigation.navigate('Add')}

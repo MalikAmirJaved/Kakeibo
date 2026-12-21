@@ -31,7 +31,7 @@ Classic category groups: **Needs**, **Wants**, **Culture**, **Unexpected**.
 - Define categories + monthly budget amounts
 - Add / edit / delete expenses
 - Home: income vs spent for the month
-- Money log: income + expenses by month
+- Money log: this month’s income + expenses
 - Simple monthly review summary (+ spend bars)
 - Custom categories (add / edit / delete)
 - Wallets: default Main (overall truth); extra wallets linked to Main

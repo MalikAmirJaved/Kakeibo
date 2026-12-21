@@ -1,5 +1,4 @@
 import { EmptyState } from '@/components/EmptyState';
-import { MonthFilter } from '@/components/MonthFilter';
 import { Screen } from '@/components/Screen';
 import { chipClassName } from '@/components/formStyles';
 import type { RootStackParamList } from '@/navigation/types';
@@ -55,8 +54,6 @@ function FilterChip({
 export function HistoryScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const {
-    selectedMonth,
-    setSelectedMonth,
     transactions,
     settings,
     removeTransaction,
@@ -134,18 +131,7 @@ export function HistoryScreen() {
   };
 
   return (
-    <Screen
-      title="Money log"
-      subtitle="Income and expenses by month"
-      right={
-        <MonthFilter
-          value={selectedMonth}
-          onChange={(month) => {
-            void setSelectedMonth(month);
-          }}
-        />
-      }
-    >
+    <Screen title="Money log" subtitle="Income and expenses this month">
       <View className="gap-3">
         <View className="gap-2">
           <Text className="text-sm font-medium text-stone-700">Type</Text>

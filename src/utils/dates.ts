@@ -1,4 +1,4 @@
-import { addMonths, endOfMonth, format, isValid, parse, parseISO, startOfMonth } from 'date-fns';
+import { endOfMonth, format, isValid, parse, parseISO, startOfMonth } from 'date-fns';
 
 export function toISODate(date: Date = new Date()): string {
   return format(date, 'yyyy-MM-dd');
@@ -7,28 +7,6 @@ export function toISODate(date: Date = new Date()): string {
 /** Local date + time stored on every entry: `2026-12-21 14:30` */
 export function toDateTime(date: Date = new Date()): string {
   return format(date, 'yyyy-MM-dd HH:mm');
-}
-
-export function monthKey(date: Date = new Date()): string {
-  return format(date, 'yyyy-MM');
-}
-
-export function monthLabel(date: Date = new Date()): string {
-  return format(date, 'MMMM yyyy');
-}
-
-/** Months for the filter list: past → current → a few ahead. */
-export function listMonthOptions(pastCount = 23, futureCount = 2): Date[] {
-  const now = startOfMonth(new Date());
-  const months: Date[] = [];
-  for (let i = pastCount; i >= 1; i -= 1) {
-    months.push(addMonths(now, -i));
-  }
-  months.push(now);
-  for (let i = 1; i <= futureCount; i += 1) {
-    months.push(addMonths(now, i));
-  }
-  return months;
 }
 
 export function monthRange(date: Date = new Date()): { start: string; end: string } {

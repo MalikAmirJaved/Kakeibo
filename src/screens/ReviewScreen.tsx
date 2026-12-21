@@ -1,5 +1,4 @@
 import { EmptyState } from '@/components/EmptyState';
-import { MonthFilter } from '@/components/MonthFilter';
 import { Screen } from '@/components/Screen';
 import { SpendBarChart } from '@/components/SpendBarChart';
 import { CATEGORY_TYPE_LABELS } from '@/constants/categories';
@@ -8,14 +7,10 @@ import type { CategoryType } from '@/types';
 import { formatMoney } from '@/utils/money';
 import { Text, View } from 'react-native';
 
-
-
 const TYPE_ORDER: CategoryType[] = ['needs', 'wants', 'culture', 'unexpected'];
 
 export function ReviewScreen() {
   const {
-    selectedMonth,
-    setSelectedMonth,
     categories,
     spentByCategory,
     monthSpent,
@@ -37,18 +32,7 @@ export function ReviewScreen() {
 
 
   return (
-    <Screen
-      title="Month review"
-      subtitle="How this month looks overall"
-      right={
-        <MonthFilter
-          value={selectedMonth}
-          onChange={(month) => {
-            void setSelectedMonth(month);
-          }}
-        />
-      }
-    >
+    <Screen title="Month review" subtitle="How this month looks overall">
 
       <View className="gap-2 rounded-2xl bg-stone-900 px-4 py-4">
         <Text className="text-sm text-stone-300">Total spent</Text>

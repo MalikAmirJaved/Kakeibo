@@ -39,7 +39,7 @@ Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`
 |--------|-----|
 | Home | Month summary + links; + adds expense; Add income sheet |
 | Add entry | Bottom sheet with Expense / Income tabs (Expense default; + opens it) |
-| Money log (History) | Income + expenses by month; filters: type, wallet, spend type, category, where-from |
+| Money log (History) | This month’s income + expenses; filters: type, wallet, spend type, category, where-from |
 | Budgets | Currency, category limits, backup; income via Add income |
 
 

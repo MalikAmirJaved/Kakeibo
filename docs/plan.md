@@ -35,7 +35,7 @@ v1 complete: tabs + edit modal, SQLite, expenses, budgets, custom categories, re
 - [x] Add expense
 - [x] Delete expense (long-press in History)
 - [x] Home month summary (budget vs spent)
-- [x] History list + month filter
+- [x] History list (current month)
 - [x] Category budget screen
 - [x] Edit expense (History tap → modal)
 
