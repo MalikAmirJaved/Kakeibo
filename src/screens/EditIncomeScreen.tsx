@@ -2,6 +2,7 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { DateTimePickerField } from '@/components/DateTimePickerField';
 import { FieldError } from '@/components/FieldError';
 import { amountInputClassName, inputClassName } from '@/components/formStyles';
+import { WalletPicker } from '@/components/WalletPicker';
 import { getTransactionById } from '@/db/transactions';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
@@ -26,9 +27,12 @@ type FormValues = {
 
 export function EditIncomeScreen({ navigation, route }: Props) {
   const { transactionId } = route.params;
-  const { settings, updateIncome, removeTransaction } = useAppStore();
+  const { wallets, settings, updateIncome, removeTransaction } = useAppStore();
+  const [walletId, setWalletId] = useState<number | null>(null);
+  const [walletError, setWalletError] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
 
   const { control, handleSubmit, reset, setValue, watch, formState } = useForm<FormValues>({
     defaultValues: { amount: '', note: '', date: '' },
@@ -51,6 +55,7 @@ export function EditIncomeScreen({ navigation, route }: Props) {
           navigation.goBack();
           return;
         }
+        setWalletId(row.wallet_id);
         reset({
           amount: String(row.amount),
           note: row.note ?? '',
@@ -70,6 +75,12 @@ export function EditIncomeScreen({ navigation, route }: Props) {
   }, [transactionId, navigation, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
+    if (walletId == null) {
+      setWalletError('Pick a wallet');
+      return;
+    }
+    setWalletError(undefined);
+
     const amount = Number(values.amount);
     const date = normalizeDateTime(values.date.trim());
 
@@ -80,6 +91,7 @@ export function EditIncomeScreen({ navigation, route }: Props) {
         amount,
         note: values.note.trim() || 'Income',
         date,
+        walletId,
       });
       close();
     } catch (error) {
@@ -88,6 +100,7 @@ export function EditIncomeScreen({ navigation, route }: Props) {
       setSaving(false);
     }
   });
+
 
   const onDelete = () => {
     Alert.alert('Delete income?', 'This cannot be undone.', [
@@ -146,8 +159,19 @@ export function EditIncomeScreen({ navigation, route }: Props) {
         <FieldError message={errors.amount?.message} />
       </View>
 
+      <WalletPicker
+        wallets={wallets}
+        value={walletId}
+        error={walletError}
+        onChange={(id) => {
+          setWalletId(id);
+          setWalletError(undefined);
+        }}
+      />
+
       <View className="gap-2">
         <Text className="text-sm font-medium text-stone-700">Where from?</Text>
+
         <View className="flex-row flex-wrap gap-2">
           {INCOME_SOURCES.map((source) => {
             const selected = note === source;

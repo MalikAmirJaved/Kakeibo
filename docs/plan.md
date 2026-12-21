@@ -58,6 +58,13 @@ v1 complete: tabs + edit modal, SQLite, expenses, budgets, custom categories, re
 6. Review screen
 7. Categories + backup + simple charts
 
+### M5 — Wallets
+
+- [x] Main wallet seeded; name locked
+- [x] Extra wallets connected to Main; Budgets manage + Home/Add switch
+- [x] Transactions carry wallet_id; overall totals = all wallets
+
 ## Open questions
 
 - (none for v1)
+

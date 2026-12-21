@@ -7,11 +7,17 @@ export async function getSettings(): Promise<AppSettings> {
   const rows = await db.getAllAsync<{ key: string; value: string }>('SELECT key, value FROM settings');
   const map = Object.fromEntries(rows.map((row) => [row.key, row.value]));
 
+  const selectedRaw = map.selected_wallet_id;
+  const selectedWalletId =
+    selectedRaw != null && Number.isFinite(Number(selectedRaw)) ? Number(selectedRaw) : null;
+
   return {
     currency: map.currency ?? 'PKR',
     monthlyIncome: fromCents(Number(map.monthly_income ?? '0') || 0),
+    selectedWalletId,
   };
 }
+
 
 export async function setSetting(key: string, value: string): Promise<void> {
   const db = await getDb();

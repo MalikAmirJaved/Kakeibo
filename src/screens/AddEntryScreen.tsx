@@ -3,6 +3,7 @@ import { CategoryPicker } from '@/components/CategoryPicker';
 import { DateTimePickerField } from '@/components/DateTimePickerField';
 import { FieldError } from '@/components/FieldError';
 import { amountInputClassName, inputClassName } from '@/components/formStyles';
+import { WalletPicker } from '@/components/WalletPicker';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import type { TransactionKind } from '@/types';
@@ -14,8 +15,6 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
-
-
 
 const INCOME_SOURCES = ['Salary', 'Freelance', 'Gift', 'Other'];
 
@@ -29,13 +28,24 @@ type FormValues = {
 
 export function AddEntryScreen({ navigation, route }: Props) {
   const initialTab = route.params?.tab === 'income' ? 'income' : 'expense';
-  const { categories, addExpense, addIncome, addCategory, settings } = useAppStore();
+  const {
+    categories,
+    wallets,
+    selectedWalletId,
+    addExpense,
+    addIncome,
+    addCategory,
+    settings,
+  } = useAppStore();
 
   const [tab, setTab] = useState<TransactionKind>(initialTab);
   const [categoryId, setCategoryId] = useState<number | null>(categories[0]?.id ?? null);
   const [categoryError, setCategoryError] = useState<string | undefined>();
+  const [walletId, setWalletId] = useState<number | null>(selectedWalletId);
+  const [walletError, setWalletError] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
   const amountRef = useRef<TextInput>(null);
+
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -68,12 +78,21 @@ export function AddEntryScreen({ navigation, route }: Props) {
     }
   }, [categories, categoryId]);
 
+  useEffect(() => {
+    if (walletId == null && selectedWalletId != null) {
+      setWalletId(selectedWalletId);
+    } else if (walletId == null && wallets[0]) {
+      setWalletId(wallets[0].id);
+    }
+  }, [selectedWalletId, wallets, walletId]);
+
   const close = () => navigation.goBack();
 
   const switchTab = (next: TransactionKind) => {
     if (next === tab) return;
     setTab(next);
     setCategoryError(undefined);
+    setWalletError(undefined);
     reset({
       amount: '',
       note: next === 'income' ? 'Salary' : '',
@@ -82,13 +101,17 @@ export function AddEntryScreen({ navigation, route }: Props) {
     setTimeout(() => amountRef.current?.focus(), 50);
   };
 
-
   const onSubmit = handleSubmit(async (values) => {
+    if (walletId == null) {
+      setWalletError('Pick a wallet');
+      return;
+    }
     if (tab === 'expense' && categoryId == null) {
       setCategoryError('Pick a category');
       return;
     }
     setCategoryError(undefined);
+    setWalletError(undefined);
 
     const amount = Number(values.amount);
     const date = normalizeDateTime(values.date.trim() || toDateTime());
@@ -100,6 +123,7 @@ export function AddEntryScreen({ navigation, route }: Props) {
           amount,
           note: values.note.trim() || 'Income',
           date,
+          walletId,
         });
       } else {
         await addExpense({
@@ -107,6 +131,7 @@ export function AddEntryScreen({ navigation, route }: Props) {
           categoryId: categoryId!,
           note: values.note,
           date,
+          walletId,
         });
       }
       close();
@@ -116,6 +141,7 @@ export function AddEntryScreen({ navigation, route }: Props) {
       setSaving(false);
     }
   });
+
 
   const isIncome = tab === 'income';
 
@@ -175,6 +201,16 @@ export function AddEntryScreen({ navigation, route }: Props) {
         />
         <FieldError message={errors.amount?.message} />
       </View>
+
+      <WalletPicker
+        wallets={wallets}
+        value={walletId}
+        error={walletError}
+        onChange={(id) => {
+          setWalletId(id);
+          setWalletError(undefined);
+        }}
+      />
 
       {isIncome ? (
         <View className="gap-2">

@@ -71,7 +71,8 @@ export function HistoryScreen() {
                     {isIncome ? item.note || 'Income' : item.category_name ?? 'Uncategorized'}
                   </Text>
                   <Text className="mt-0.5 text-xs text-stone-500">
-                    {isIncome ? 'Income' : 'Expense'} · {formatEntryWhen(item.date)}
+                    {isIncome ? 'Income' : 'Expense'}
+                    {item.wallet_name ? ` · ${item.wallet_name}` : ''} · {formatEntryWhen(item.date)}
                     {!isIncome && item.note ? ` · ${item.note}` : ''}
                   </Text>
 

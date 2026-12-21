@@ -1,11 +1,23 @@
 import { getDb } from '@/db/client';
+import { ensureMainWallet } from '@/db/wallets';
 
 const MONEY_AS_CENTS_KEY = 'money_as_cents';
+
 
 export async function migrate(): Promise<void> {
   const db = await getDb();
 
   await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS wallets (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      is_main INTEGER NOT NULL DEFAULT 0,
+      parent_id INTEGER,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (parent_id) REFERENCES wallets(id) ON DELETE RESTRICT
+    );
+
     CREATE TABLE IF NOT EXISTS categories (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
@@ -24,7 +36,9 @@ export async function migrate(): Promise<void> {
       date TEXT NOT NULL,
       created_at TEXT NOT NULL,
       kind TEXT NOT NULL DEFAULT 'expense',
-      FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
+      wallet_id INTEGER,
+      FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL,
+      FOREIGN KEY (wallet_id) REFERENCES wallets(id) ON DELETE RESTRICT
     );
 
     CREATE TABLE IF NOT EXISTS settings (
@@ -32,6 +46,7 @@ export async function migrate(): Promise<void> {
       value TEXT NOT NULL
     );
   `);
+
 
   const txColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(transactions)');
   const hasKind = txColumns.some((column) => column.name === 'kind');
@@ -50,6 +65,26 @@ export async function migrate(): Promise<void> {
   }
 
   await migrateMoneyToCents();
+  await migrateWallets();
+}
+
+/** Seed Main wallet and attach every transaction to a wallet. */
+async function migrateWallets(): Promise<void> {
+  const db = await getDb();
+
+  const main = await ensureMainWallet();
+
+
+  const txColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(transactions)');
+  const hasWalletId = txColumns.some((column) => column.name === 'wallet_id');
+  if (!hasWalletId) {
+    await db.execAsync('ALTER TABLE transactions ADD COLUMN wallet_id INTEGER');
+  }
+
+  await db.runAsync(
+    'UPDATE transactions SET wallet_id = ? WHERE wallet_id IS NULL',
+    main.id,
+  );
 }
 
 /** One-time: convert major-unit REAL values to integer minor units (×100). */

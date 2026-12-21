@@ -49,7 +49,21 @@ Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`
 
 ## Data model (minimal)
 
+### `wallets`
+
+Seeded **Main** wallet (`is_main = 1`) is overall truth for Home/Review totals (sum of all wallets). Extra wallets always have `parent_id = Main`. Main name cannot be renamed or deleted. Each transaction has `wallet_id`.
+
+| Field | Type | Notes |
+|-------|------|-------|
+| id | integer PK | |
+| name | text | Main is fixed |
+| is_main | integer | 1 for Main |
+| parent_id | integer FK nullable | null for Main; Main.id for others |
+| sort_order | integer | |
+| created_at | text | ISO |
+
 ### `categories`
+
 
 All categories live in SQLite. Defaults are seeded on launch (missing names only). Users can add custom ones from expense category pickers (`+ Custom`) or Budgets. Parent category is optional (tap again to clear; one level of nesting).
 
@@ -72,9 +86,11 @@ All categories live in SQLite. Defaults are seeded on launch (missing names only
 | amount | integer | Always positive **cents** (×100); UI converts |
 | kind | text | `expense` or `income` |
 | category_id | integer FK | Nullable; used for expenses |
+| wallet_id | integer FK | Required; defaults to Main |
 | note | text | Optional (income source / expense note) |
 | date | text | Local `YYYY-MM-DD HH:mm` (legacy date-only still accepted) |
 | created_at | text | ISO |
+
 
 
 ### `settings`

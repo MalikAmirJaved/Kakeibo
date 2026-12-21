@@ -6,7 +6,7 @@ import {
   updateCategoryBudget,
 } from '@/db/categories';
 import { initDatabase } from '@/db';
-import { getSettings, setCurrency, setMonthlyIncome } from '@/db/settings';
+import { getSettings, setCurrency, setMonthlyIncome, setSetting } from '@/db/settings';
 import {
   createTransaction,
   deleteTransaction,
@@ -16,7 +16,14 @@ import {
   listTransactionsForMonth,
   updateTransaction,
 } from '@/db/transactions';
-import type { AppSettings, Category, CategoryType, TransactionWithCategory } from '@/types';
+import {
+  createWallet,
+  deleteWallet,
+  getMainWallet,
+  listWallets,
+  renameWallet,
+} from '@/db/wallets';
+import type { AppSettings, Category, CategoryType, TransactionWithCategory, Wallet } from '@/types';
 import { create } from 'zustand';
 
 type MoneyInput = {
@@ -24,6 +31,7 @@ type MoneyInput = {
   note: string;
   date: string;
   categoryId?: number | null;
+  walletId: number;
 };
 
 type AppState = {
@@ -32,6 +40,8 @@ type AppState = {
   error: string | null;
   selectedMonth: Date;
   categories: Category[];
+  wallets: Wallet[];
+  selectedWalletId: number | null;
   transactions: TransactionWithCategory[];
   spentByCategory: Record<number, number>;
   monthSpent: number;
@@ -40,6 +50,7 @@ type AppState = {
   init: () => Promise<void>;
   refresh: () => Promise<void>;
   setSelectedMonth: (month: Date) => Promise<void>;
+  setSelectedWalletId: (walletId: number) => Promise<void>;
   addExpense: (input: MoneyInput & { categoryId: number | null }) => Promise<void>;
   addIncome: (input: MoneyInput) => Promise<void>;
   updateExpense: (
@@ -62,8 +73,10 @@ type AppState = {
     budgetAmount: number;
     parentId?: number | null;
   }) => Promise<void>;
-
   removeCategory: (id: number) => Promise<void>;
+  addWallet: (name: string) => Promise<number>;
+  editWallet: (id: number, name: string) => Promise<void>;
+  removeWallet: (id: number) => Promise<void>;
   saveMonthlyIncome: (amount: number) => Promise<void>;
   saveCurrency: (currency: string) => Promise<void>;
 };
@@ -74,16 +87,28 @@ export const useAppStore = create<AppState>((set, get) => ({
   error: null,
   selectedMonth: new Date(),
   categories: [],
+  wallets: [],
+  selectedWalletId: null,
   transactions: [],
   spentByCategory: {},
   monthSpent: 0,
   monthIncome: 0,
-  settings: { currency: 'PKR', monthlyIncome: 0 },
+  settings: { currency: 'PKR', monthlyIncome: 0, selectedWalletId: null },
+
 
   init: async () => {
     try {
       set({ loading: true, error: null });
       await initDatabase();
+      const [wallets, main, settings] = await Promise.all([
+        listWallets(),
+        getMainWallet(),
+        getSettings(),
+      ]);
+      const saved = settings.selectedWalletId;
+      const selectedWalletId =
+        saved != null && wallets.some((w) => w.id === saved) ? saved : main.id;
+      set({ wallets, selectedWalletId, settings });
       await get().refresh();
       set({ ready: true });
     } catch (error) {
@@ -95,27 +120,45 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   refresh: async () => {
     const month = get().selectedMonth;
-    const [categories, transactions, spentByCategory, monthSpent, monthIncome, settings] =
+    const main = await getMainWallet();
+
+    const [categories, wallets, transactions, spentByCategory, monthSpent, monthIncome, settings] =
       await Promise.all([
         listCategories(),
+        listWallets(),
         listTransactionsForMonth(month),
         getMonthSpentByCategory(month),
         getMonthTotalSpent(month),
         getMonthTotalIncome(month),
         getSettings(),
       ]);
+
+    let nextSelected = get().selectedWalletId;
+    if (nextSelected == null || !wallets.some((w) => w.id === nextSelected)) {
+      nextSelected = main.id;
+    }
+
     set({
       categories,
+      wallets,
       transactions,
       spentByCategory,
       monthSpent,
       monthIncome,
       settings,
+      selectedWalletId: nextSelected,
     });
   },
 
+
   setSelectedMonth: async (month) => {
     set({ selectedMonth: month });
+    await get().refresh();
+  },
+
+  setSelectedWalletId: async (walletId) => {
+    set({ selectedWalletId: walletId });
+    await setSetting('selected_wallet_id', String(walletId));
     await get().refresh();
   },
 
@@ -126,6 +169,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       note: input.note,
       date: input.date,
       kind: 'expense',
+      walletId: input.walletId,
     });
     await get().refresh();
   },
@@ -137,6 +181,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       note: input.note,
       date: input.date,
       kind: 'income',
+      walletId: input.walletId,
     });
     await get().refresh();
   },
@@ -149,6 +194,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       note: input.note,
       date: input.date,
       kind: 'expense',
+      walletId: input.walletId,
     });
     await get().refresh();
   },
@@ -161,6 +207,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       note: input.note,
       date: input.date,
       kind: 'income',
+      walletId: input.walletId,
     });
     await get().refresh();
   },
@@ -193,6 +240,27 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   removeCategory: async (id) => {
     await deleteCategory(id);
+    await get().refresh();
+  },
+
+  addWallet: async (name) => {
+    const id = await createWallet(name);
+    await get().refresh();
+    return id;
+  },
+
+  editWallet: async (id, name) => {
+    await renameWallet(id, name);
+    await get().refresh();
+  },
+
+  removeWallet: async (id) => {
+    await deleteWallet(id);
+    const main = await getMainWallet();
+    if (get().selectedWalletId === id) {
+      set({ selectedWalletId: main.id });
+      await setSetting('selected_wallet_id', String(main.id));
+    }
     await get().refresh();
   },
 

@@ -2,6 +2,15 @@ export type CategoryType = 'needs' | 'wants' | 'culture' | 'unexpected';
 
 export type TransactionKind = 'expense' | 'income';
 
+export type Wallet = {
+  id: number;
+  name: string;
+  is_main: number;
+  parent_id: number | null;
+  sort_order: number;
+  created_at: string;
+};
+
 export type Category = {
   id: number;
   name: string;
@@ -22,16 +31,21 @@ export type Transaction = {
   date: string;
   created_at: string;
   kind: TransactionKind;
+  wallet_id: number;
 };
 
 export type TransactionWithCategory = Transaction & {
   category_name: string | null;
   category_type: CategoryType | null;
   category_color: string | null;
+  wallet_name: string | null;
 };
+
 
 export type AppSettings = {
   currency: string;
   /** @deprecated Prefer logged income entries; kept for backup compatibility. */
   monthlyIncome: number;
+  selectedWalletId: number | null;
 };
+

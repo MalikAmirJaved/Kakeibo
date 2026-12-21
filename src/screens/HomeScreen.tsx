@@ -2,6 +2,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { HomeTile } from '@/components/HomeTile';
 import { MonthFilter } from '@/components/MonthFilter';
 import { Screen } from '@/components/Screen';
+import { chipClassName } from '@/components/formStyles';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import { formatEntryWhen } from '@/utils/dates';
@@ -20,11 +21,20 @@ export function HomeScreen() {
     monthIncome,
     settings,
     transactions,
+    wallets,
+    selectedWalletId,
+    setSelectedWalletId,
   } = useAppStore();
 
   const left = monthIncome - monthSpent;
   const needsIncome = monthIncome <= 0;
-  const latest = transactions.slice(0, 5);
+  const mainWallet = wallets.find((w) => w.is_main === 1);
+  const viewingMain = selectedWalletId == null || selectedWalletId === mainWallet?.id;
+  const latest = (viewingMain
+    ? transactions
+    : transactions.filter((item) => item.wallet_id === selectedWalletId)
+  ).slice(0, 5);
+
 
   return (
     <Screen
@@ -56,11 +66,37 @@ export function HomeScreen() {
         </Pressable>
       }
     >
+      {wallets.length > 0 ? (
+        <View className="gap-2">
+          <Text className="text-sm font-medium text-stone-700">Wallet</Text>
+          <View className="flex-row flex-wrap gap-2">
+            {wallets.map((wallet) => {
+              const selected = wallet.id === selectedWalletId;
+              return (
+                <Pressable
+                  key={wallet.id}
+                  onPress={() => void setSelectedWalletId(wallet.id)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={wallet.name}
+                  className={chipClassName(selected, false)}
+                >
+                  <Text className={`text-sm ${selected ? 'text-white' : 'text-stone-800'}`}>
+                    {wallet.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
+
       <View className="overflow-hidden rounded-3xl bg-stone-900">
         <View className="px-5 pb-4 pt-5">
           <Text className="text-xs font-medium uppercase tracking-wide text-stone-400">
-            Balance
+            Balance · Main overall
           </Text>
+
           {needsIncome ? (
             <>
               <Text className="mt-2 text-3xl font-bold text-white">
@@ -188,9 +224,11 @@ export function HomeScreen() {
                       {isIncome ? item.note || 'Income' : item.category_name ?? 'Uncategorized'}
                     </Text>
                     <Text className="mt-0.5 text-xs text-stone-500">
-                      {isIncome ? 'Income' : 'Expense'} · {formatEntryWhen(item.date)}
+                      {isIncome ? 'Income' : 'Expense'}
+                      {item.wallet_name ? ` · ${item.wallet_name}` : ''} · {formatEntryWhen(item.date)}
                       {!isIncome && item.note ? ` · ${item.note}` : ''}
                     </Text>
+
 
                   </View>
                   <Text

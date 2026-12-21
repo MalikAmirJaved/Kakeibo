@@ -3,6 +3,7 @@ import { CategoryPicker } from '@/components/CategoryPicker';
 import { DateTimePickerField } from '@/components/DateTimePickerField';
 import { FieldError } from '@/components/FieldError';
 import { amountInputClassName, inputClassName } from '@/components/formStyles';
+import { WalletPicker } from '@/components/WalletPicker';
 import { getTransactionById } from '@/db/transactions';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
@@ -15,7 +16,6 @@ import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native';
 
-
 type Props = NativeStackScreenProps<RootStackParamList, 'EditExpense'>;
 
 type FormValues = {
@@ -26,12 +26,16 @@ type FormValues = {
 
 export function EditExpenseScreen({ navigation, route }: Props) {
   const { transactionId } = route.params;
-  const { categories, settings, updateExpense, removeExpense, addCategory } = useAppStore();
+  const { categories, wallets, settings, updateExpense, removeExpense, addCategory } =
+    useAppStore();
 
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [categoryError, setCategoryError] = useState<string | undefined>();
+  const [walletId, setWalletId] = useState<number | null>(null);
+  const [walletError, setWalletError] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
 
   const { control, handleSubmit, reset, formState } = useForm<FormValues>({
     defaultValues: { amount: '', note: '', date: '' },
@@ -54,6 +58,7 @@ export function EditExpenseScreen({ navigation, route }: Props) {
           return;
         }
         setCategoryId(row.category_id);
+        setWalletId(row.wallet_id);
         reset({
           amount: String(row.amount),
           note: row.note ?? '',
@@ -73,11 +78,16 @@ export function EditExpenseScreen({ navigation, route }: Props) {
   }, [transactionId, navigation, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
+    if (walletId == null) {
+      setWalletError('Pick a wallet');
+      return;
+    }
     if (!categoryId) {
       setCategoryError('Pick a category');
       return;
     }
     setCategoryError(undefined);
+    setWalletError(undefined);
 
     const amount = Number(values.amount);
     const date = normalizeDateTime(values.date.trim());
@@ -90,6 +100,7 @@ export function EditExpenseScreen({ navigation, route }: Props) {
         categoryId,
         note: values.note,
         date,
+        walletId,
       });
       close();
     } catch (error) {
@@ -98,6 +109,7 @@ export function EditExpenseScreen({ navigation, route }: Props) {
       setSaving(false);
     }
   });
+
 
   const onDelete = () => {
     Alert.alert('Delete expense?', 'This cannot be undone.', [
@@ -156,6 +168,16 @@ export function EditExpenseScreen({ navigation, route }: Props) {
         <FieldError message={errors.amount?.message} />
       </View>
 
+      <WalletPicker
+        wallets={wallets}
+        value={walletId}
+        error={walletError}
+        onChange={(id) => {
+          setWalletId(id);
+          setWalletError(undefined);
+        }}
+      />
+
       <CategoryPicker
         categories={categories}
         value={categoryId}
@@ -167,6 +189,7 @@ export function EditExpenseScreen({ navigation, route }: Props) {
         }}
         onCreate={addCategory}
       />
+
 
       <Controller
         control={control}

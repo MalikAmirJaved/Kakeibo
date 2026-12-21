@@ -34,7 +34,9 @@ Classic category groups: **Needs**, **Wants**, **Culture**, **Unexpected**.
 - Money log: income + expenses by month
 - Simple monthly review summary (+ spend bars)
 - Custom categories (add / edit / delete)
+- Wallets: default Main (overall truth); extra wallets linked to Main
 - Local JSON export / import (device only)
+
 
 
 ## Non-goals (v1)

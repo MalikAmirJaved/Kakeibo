@@ -2,10 +2,11 @@ import { CategoryFormModal } from '@/components/CategoryFormModal';
 import { FieldError } from '@/components/FieldError';
 import { inputClassName } from '@/components/formStyles';
 import { Screen } from '@/components/Screen';
+import { WalletFormModal } from '@/components/WalletFormModal';
 import { CATEGORY_TYPE_LABELS } from '@/constants/categories';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
-import type { Category, CategoryType } from '@/types';
+import type { Category, CategoryType, Wallet } from '@/types';
 import { exportBackupFile, importBackupFile } from '@/utils/backupFiles';
 import { categoryDisplayName } from '@/utils/categories';
 import { formatMoney } from '@/utils/money';
@@ -16,22 +17,30 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 
-
 type EditorState =
   | { mode: 'closed' }
   | { mode: 'add' }
   | { mode: 'edit'; category: Category };
 
+type WalletEditor =
+  | { mode: 'closed' }
+  | { mode: 'add' }
+  | { mode: 'edit'; wallet: Wallet };
+
 export function BudgetScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const {
     categories,
+    wallets,
     settings,
     saveCurrency,
     spentByCategory,
     addCategory,
     editCategory,
     removeCategory,
+    addWallet,
+    editWallet,
+    removeWallet,
     refresh,
     monthIncome,
   } = useAppStore();
@@ -41,6 +50,8 @@ export function BudgetScreen() {
   const [savingCurrency, setSavingCurrency] = useState(false);
   const [busyBackup, setBusyBackup] = useState(false);
   const [editor, setEditor] = useState<EditorState>({ mode: 'closed' });
+  const [walletEditor, setWalletEditor] = useState<WalletEditor>({ mode: 'closed' });
+
 
   useEffect(() => {
     setCurrencyText(settings.currency);
@@ -110,8 +121,30 @@ export function BudgetScreen() {
   };
 
   const closeEditor = () => setEditor({ mode: 'closed' });
+  const closeWalletEditor = () => setWalletEditor({ mode: 'closed' });
+
+  const confirmDeleteWallet = (wallet: Wallet) => {
+    Alert.alert(
+      'Delete wallet?',
+      `"${wallet.name}" will be removed. Its entries move to Main.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              await removeWallet(wallet.id);
+              closeWalletEditor();
+            })();
+          },
+        },
+      ],
+    );
+  };
 
   const confirmDelete = (category: Category) => {
+
     Alert.alert(
       'Delete category?',
       `"${category.name}" will be removed. Past expenses stay, but lose this label.`,
@@ -134,7 +167,8 @@ export function BudgetScreen() {
   return (
     <Screen
       title="Budgets"
-      subtitle="Category limits, currency, and backup"
+      subtitle="Wallets, limits, currency, and backup"
+
       right={
         <Pressable
           onPress={() => navigation.goBack()}
@@ -164,8 +198,58 @@ export function BudgetScreen() {
         </Pressable>
       </View>
 
+      <View className="gap-3">
+        <View className="flex-row items-end justify-between gap-3">
+          <View className="flex-1">
+            <Text className="text-base font-semibold text-stone-900">1. Wallets</Text>
+            <Text className="mt-1 text-sm text-stone-500">
+              Main is overall truth. Extra wallets connect to Main.
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => setWalletEditor({ mode: 'add' })}
+            accessibilityRole="button"
+            accessibilityLabel="Add wallet"
+            className="min-h-11 items-center justify-center rounded-xl bg-stone-900 px-4 py-2"
+          >
+            <Text className="text-sm font-semibold text-white">Add</Text>
+          </Pressable>
+        </View>
+        {wallets.map((wallet) => {
+          const isMain = wallet.is_main === 1;
+          return (
+            <Pressable
+              key={wallet.id}
+              onPress={() => {
+                if (isMain) {
+                  Alert.alert('Main wallet', 'Main is overall truth. Its name cannot be changed.');
+                  return;
+                }
+                setWalletEditor({ mode: 'edit', wallet });
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={isMain ? 'Main wallet' : `Edit ${wallet.name}`}
+              className="rounded-2xl bg-white px-4 py-4 active:bg-stone-50"
+            >
+              <View className="flex-row items-center justify-between gap-3">
+                <View className="flex-1">
+                  <Text className="text-base font-semibold text-stone-900">{wallet.name}</Text>
+                  <Text className="mt-1 text-xs text-stone-500">
+                    {isMain ? 'Overall · locked' : 'Connected to Main'}
+                  </Text>
+                </View>
+                <Text className="text-sm font-medium text-stone-500">
+                  {isMain ? 'Locked' : 'Edit'}
+                </Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+
       <View className="gap-3 rounded-2xl bg-white px-4 py-4">
-        <Text className="text-base font-semibold text-stone-900">1. Currency</Text>
+        <Text className="text-base font-semibold text-stone-900">2. Currency</Text>
+
         <Text className="text-sm leading-5 text-stone-500">
           Choose how money amounts are shown in the app.
         </Text>
@@ -206,7 +290,8 @@ export function BudgetScreen() {
       <View className="gap-3">
         <View className="flex-row items-end justify-between gap-3">
           <View className="flex-1">
-            <Text className="text-base font-semibold text-stone-900">2. Category limits</Text>
+            <Text className="text-base font-semibold text-stone-900">3. Category limits</Text>
+
             <Text className="mt-1 text-sm text-stone-500">
               Total planned:{' '}
               <Text className="font-medium text-stone-800">
@@ -334,6 +419,24 @@ export function BudgetScreen() {
         onDelete={editor.mode === 'edit' ? () => confirmDelete(editor.category) : undefined}
       />
 
+      <WalletFormModal
+        visible={walletEditor.mode !== 'closed'}
+        mode={walletEditor.mode === 'edit' ? 'edit' : 'add'}
+        initialName={walletEditor.mode === 'edit' ? walletEditor.wallet.name : ''}
+        onClose={closeWalletEditor}
+        onSubmit={async (name) => {
+          if (walletEditor.mode === 'edit') {
+            await editWallet(walletEditor.wallet.id, name);
+            return;
+          }
+          await addWallet(name);
+        }}
+        onDelete={
+          walletEditor.mode === 'edit'
+            ? () => confirmDeleteWallet(walletEditor.wallet)
+            : undefined
+        }
+      />
     </Screen>
   );
 }

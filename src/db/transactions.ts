@@ -1,4 +1,5 @@
 import { getDb } from '@/db/client';
+import { ensureMainWallet } from '@/db/wallets';
 import type { Transaction, TransactionKind, TransactionWithCategory } from '@/types';
 import { monthRange } from '@/utils/dates';
 import { fromCents, toCents } from '@/utils/money';
@@ -7,9 +8,11 @@ const SELECT_WITH_CATEGORY = `
   SELECT t.*,
          c.name as category_name,
          c.type as category_type,
-         c.color as category_color
+         c.color as category_color,
+         w.name as wallet_name
   FROM transactions t
   LEFT JOIN categories c ON c.id = t.category_id
+  LEFT JOIN wallets w ON w.id = t.wallet_id
 `;
 
 function normalizeKind(kind: string | null | undefined): TransactionKind {
@@ -21,12 +24,29 @@ function mapRow(row: TransactionWithCategory): TransactionWithCategory {
     ...row,
     kind: normalizeKind(row.kind),
     amount: fromCents(row.amount),
+    wallet_id: row.wallet_id,
   };
 }
 
-export async function listTransactionsForMonth(month: Date): Promise<TransactionWithCategory[]> {
+export async function listTransactionsForMonth(
+  month: Date,
+  walletId?: number | null,
+): Promise<TransactionWithCategory[]> {
   const db = await getDb();
   const { start, end } = monthRange(month);
+
+  if (walletId != null) {
+    const rows = await db.getAllAsync<TransactionWithCategory>(
+      `${SELECT_WITH_CATEGORY}
+       WHERE t.date >= ? AND t.date <= ? AND t.wallet_id = ?
+       ORDER BY t.date DESC, t.id DESC`,
+      start,
+      end,
+      walletId,
+    );
+    return rows.map(mapRow);
+  }
+
   const rows = await db.getAllAsync<TransactionWithCategory>(
     `${SELECT_WITH_CATEGORY}
      WHERE t.date >= ? AND t.date <= ?
@@ -37,23 +57,32 @@ export async function listTransactionsForMonth(month: Date): Promise<Transaction
   return rows.map(mapRow);
 }
 
+async function resolveWalletId(walletId?: number | null): Promise<number> {
+  if (walletId != null && Number.isFinite(walletId)) return walletId;
+  const main = await ensureMainWallet();
+  return main.id;
+}
+
 export async function createTransaction(input: {
   amount: number;
   categoryId: number | null;
   note: string;
   date: string;
   kind?: TransactionKind;
+  walletId?: number | null;
 }): Promise<void> {
   const db = await getDb();
+  const walletId = await resolveWalletId(input.walletId);
   await db.runAsync(
-    `INSERT INTO transactions (amount, category_id, note, date, created_at, kind)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO transactions (amount, category_id, note, date, created_at, kind, wallet_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
     toCents(input.amount),
     input.categoryId,
     input.note.trim(),
     input.date,
     new Date().toISOString(),
     input.kind ?? 'expense',
+    walletId,
   );
 }
 
@@ -64,19 +93,22 @@ export async function updateTransaction(input: {
   note: string;
   date: string;
   kind?: TransactionKind;
+  walletId?: number | null;
 }): Promise<void> {
   const db = await getDb();
   const amount = toCents(input.amount);
+  const walletId = await resolveWalletId(input.walletId);
   if (input.kind) {
     await db.runAsync(
       `UPDATE transactions
-       SET amount = ?, category_id = ?, note = ?, date = ?, kind = ?
+       SET amount = ?, category_id = ?, note = ?, date = ?, kind = ?, wallet_id = ?
        WHERE id = ?`,
       amount,
       input.categoryId,
       input.note.trim(),
       input.date,
       input.kind,
+      walletId,
       input.id,
     );
     return;
@@ -84,12 +116,13 @@ export async function updateTransaction(input: {
 
   await db.runAsync(
     `UPDATE transactions
-     SET amount = ?, category_id = ?, note = ?, date = ?
+     SET amount = ?, category_id = ?, note = ?, date = ?, wallet_id = ?
      WHERE id = ?`,
     amount,
     input.categoryId,
     input.note.trim(),
     input.date,
+    walletId,
     input.id,
   );
 }
@@ -128,6 +161,7 @@ export async function getMonthSpentByCategory(month: Date): Promise<Record<numbe
   return map;
 }
 
+/** Overall (all wallets) — Main source of truth. */
 export async function getMonthTotalSpent(month: Date): Promise<number> {
   const db = await getDb();
   const { start, end } = monthRange(month);
@@ -141,6 +175,7 @@ export async function getMonthTotalSpent(month: Date): Promise<number> {
   return fromCents(row?.total ?? 0);
 }
 
+/** Overall (all wallets) — Main source of truth. */
 export async function getMonthTotalIncome(month: Date): Promise<number> {
   const db = await getDb();
   const { start, end } = monthRange(month);

@@ -1,12 +1,13 @@
 import { getDb } from '@/db/client';
-import type { Category, CategoryType, Transaction, TransactionKind } from '@/types';
+import type { Category, CategoryType, Transaction, TransactionKind, Wallet } from '@/types';
 import { toCents } from '@/utils/money';
 
 export type BackupPayload = {
-  /** 1 = major units; 2 = integer cents in DB/export */
-  version: 1 | 2;
+  /** 1 = major units; 2 = cents; 3 = cents + wallets */
+  version: 1 | 2 | 3;
   exportedAt: string;
   settings: Record<string, string>;
+  wallets: Wallet[];
   categories: Category[];
   transactions: Transaction[];
 };
@@ -15,16 +16,18 @@ const CATEGORY_TYPES = new Set<CategoryType>(['needs', 'wants', 'culture', 'unex
 
 export async function buildBackupPayload(): Promise<BackupPayload> {
   const db = await getDb();
-  const [settingsRows, categories, transactions] = await Promise.all([
+  const [settingsRows, wallets, categories, transactions] = await Promise.all([
     db.getAllAsync<{ key: string; value: string }>('SELECT key, value FROM settings'),
+    db.getAllAsync<Wallet>('SELECT * FROM wallets ORDER BY id ASC'),
     db.getAllAsync<Category>('SELECT * FROM categories ORDER BY id ASC'),
     db.getAllAsync<Transaction>('SELECT * FROM transactions ORDER BY id ASC'),
   ]);
 
   return {
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     settings: Object.fromEntries(settingsRows.map((row) => [row.key, row.value])),
+    wallets,
     categories,
     transactions,
   };
@@ -43,7 +46,7 @@ export function parseBackupPayload(raw: string): BackupPayload {
   }
 
   const payload = data as Partial<BackupPayload>;
-  if (payload.version !== 1 && payload.version !== 2) {
+  if (payload.version !== 1 && payload.version !== 2 && payload.version !== 3) {
     throw new Error('Unsupported backup version.');
   }
   if (!payload.settings || typeof payload.settings !== 'object') {
@@ -53,7 +56,24 @@ export function parseBackupPayload(raw: string): BackupPayload {
     throw new Error('Backup is missing categories or transactions.');
   }
 
-  const asCents = payload.version === 2;
+  const asCents = payload.version >= 2;
+
+  const wallets: Wallet[] = [];
+  if (Array.isArray(payload.wallets)) {
+    for (const wallet of payload.wallets) {
+      if (!wallet || typeof wallet.name !== 'string') {
+        throw new Error('Backup has an invalid wallet.');
+      }
+      wallets.push({
+        id: Number(wallet.id),
+        name: wallet.name,
+        is_main: wallet.is_main ? 1 : 0,
+        parent_id: wallet.parent_id ?? null,
+        sort_order: wallet.sort_order ?? 0,
+        created_at: wallet.created_at || new Date().toISOString(),
+      });
+    }
+  }
 
   const categories: Category[] = [];
   for (const category of payload.categories) {
@@ -87,6 +107,7 @@ export function parseBackupPayload(raw: string): BackupPayload {
       date: tx.date,
       created_at: tx.created_at || new Date().toISOString(),
       kind,
+      wallet_id: tx.wallet_id != null ? Number(tx.wallet_id) : 0,
     });
   }
 
@@ -98,9 +119,10 @@ export function parseBackupPayload(raw: string): BackupPayload {
   settings.money_as_cents = '1';
 
   return {
-    version: 2,
+    version: 3,
     exportedAt: typeof payload.exportedAt === 'string' ? payload.exportedAt : new Date().toISOString(),
     settings,
+    wallets,
     categories,
     transactions,
   };
@@ -114,8 +136,9 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
     await db.execAsync(`
       DELETE FROM transactions;
       DELETE FROM categories;
+      DELETE FROM wallets;
       DELETE FROM settings;
-      DELETE FROM sqlite_sequence WHERE name IN ('transactions', 'categories');
+      DELETE FROM sqlite_sequence WHERE name IN ('transactions', 'categories', 'wallets');
     `);
 
     for (const [key, value] of Object.entries(payload.settings)) {
@@ -125,6 +148,43 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
         String(value),
       );
     }
+
+    let wallets = payload.wallets;
+    if (wallets.length === 0) {
+      const now = new Date().toISOString();
+      await db.runAsync(
+        `INSERT INTO wallets (id, name, is_main, parent_id, sort_order, created_at)
+         VALUES (1, 'Main', 1, NULL, 0, ?)`,
+        now,
+      );
+      wallets = [
+        {
+          id: 1,
+          name: 'Main',
+          is_main: 1,
+          parent_id: null,
+          sort_order: 0,
+          created_at: now,
+        },
+      ];
+    } else {
+      // Insert Main first, then children
+      const sorted = [...wallets].sort((a, b) => b.is_main - a.is_main || a.id - b.id);
+      for (const wallet of sorted) {
+        await db.runAsync(
+          `INSERT INTO wallets (id, name, is_main, parent_id, sort_order, created_at)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          wallet.id,
+          wallet.name,
+          wallet.is_main ? 1 : 0,
+          wallet.parent_id,
+          wallet.sort_order ?? 0,
+          wallet.created_at || new Date().toISOString(),
+        );
+      }
+    }
+
+    const mainId = wallets.find((w) => w.is_main === 1)?.id ?? wallets[0]?.id ?? 1;
 
     for (const category of payload.categories) {
       await db.runAsync(
@@ -143,8 +203,8 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
 
     for (const tx of payload.transactions) {
       await db.runAsync(
-        `INSERT INTO transactions (id, amount, category_id, note, date, created_at, kind)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO transactions (id, amount, category_id, note, date, created_at, kind, wallet_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         tx.id,
         tx.amount,
         tx.category_id,
@@ -152,6 +212,7 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
         tx.date,
         tx.created_at || new Date().toISOString(),
         tx.kind === 'income' ? 'income' : 'expense',
+        tx.wallet_id && tx.wallet_id > 0 ? tx.wallet_id : mainId,
       );
     }
   });
