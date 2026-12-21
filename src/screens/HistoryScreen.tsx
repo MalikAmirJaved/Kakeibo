@@ -68,13 +68,16 @@ export function HistoryScreen() {
               <View className="flex-row items-start justify-between gap-3">
                 <View className="flex-1">
                   <Text className="text-base font-semibold text-stone-900">
-                    {isIncome ? item.note || 'Income' : item.category_name ?? 'Uncategorized'}
+                    {isIncome
+                      ? item.income_source || item.note || 'Income'
+                      : item.category_name ?? 'Uncategorized'}
                   </Text>
                   <Text className="mt-0.5 text-xs text-stone-500">
                     {isIncome ? 'Income' : 'Expense'}
                     {item.wallet_name ? ` · ${item.wallet_name}` : ''} · {formatEntryWhen(item.date)}
-                    {!isIncome && item.note ? ` · ${item.note}` : ''}
+                    {item.note ? ` · ${item.note}` : ''}
                   </Text>
+
 
                   <Text className="mt-1 text-[11px] text-stone-400">
                     Tap to edit · long-press to delete

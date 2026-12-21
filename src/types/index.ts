@@ -11,6 +11,14 @@ export type Wallet = {
   created_at: string;
 };
 
+export type IncomeSource = {
+  id: number;
+  name: string;
+  sort_order: number;
+  created_at: string;
+};
+
+
 export type Category = {
   id: number;
   name: string;
@@ -32,7 +40,10 @@ export type Transaction = {
   created_at: string;
   kind: TransactionKind;
   wallet_id: number;
+  /** Income “where from”; empty for expenses. */
+  income_source: string;
 };
+
 
 export type TransactionWithCategory = Transaction & {
   category_name: string | null;

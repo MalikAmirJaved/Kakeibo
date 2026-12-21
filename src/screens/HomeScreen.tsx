@@ -221,13 +221,16 @@ export function HomeScreen() {
                 >
                   <View className="flex-1 pr-3">
                     <Text className="text-base font-medium text-stone-900">
-                      {isIncome ? item.note || 'Income' : item.category_name ?? 'Uncategorized'}
+                      {isIncome
+                        ? item.income_source || item.note || 'Income'
+                        : item.category_name ?? 'Uncategorized'}
                     </Text>
                     <Text className="mt-0.5 text-xs text-stone-500">
                       {isIncome ? 'Income' : 'Expense'}
                       {item.wallet_name ? ` · ${item.wallet_name}` : ''} · {formatEntryWhen(item.date)}
-                      {!isIncome && item.note ? ` · ${item.note}` : ''}
+                      {item.note ? ` · ${item.note}` : ''}
                     </Text>
+
 
 
                   </View>

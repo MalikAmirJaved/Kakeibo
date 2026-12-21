@@ -1,13 +1,21 @@
 import { getDb } from '@/db/client';
-import type { Category, CategoryType, Transaction, TransactionKind, Wallet } from '@/types';
+import type {
+  Category,
+  CategoryType,
+  IncomeSource,
+  Transaction,
+  TransactionKind,
+  Wallet,
+} from '@/types';
 import { toCents } from '@/utils/money';
 
 export type BackupPayload = {
-  /** 1 = major units; 2 = cents; 3 = cents + wallets */
-  version: 1 | 2 | 3;
+  /** 1 = major; 2 = cents; 3 = +wallets; 4 = +income_sources */
+  version: 1 | 2 | 3 | 4;
   exportedAt: string;
   settings: Record<string, string>;
   wallets: Wallet[];
+  incomeSources: IncomeSource[];
   categories: Category[];
   transactions: Transaction[];
 };
@@ -16,18 +24,20 @@ const CATEGORY_TYPES = new Set<CategoryType>(['needs', 'wants', 'culture', 'unex
 
 export async function buildBackupPayload(): Promise<BackupPayload> {
   const db = await getDb();
-  const [settingsRows, wallets, categories, transactions] = await Promise.all([
+  const [settingsRows, wallets, incomeSources, categories, transactions] = await Promise.all([
     db.getAllAsync<{ key: string; value: string }>('SELECT key, value FROM settings'),
     db.getAllAsync<Wallet>('SELECT * FROM wallets ORDER BY id ASC'),
+    db.getAllAsync<IncomeSource>('SELECT * FROM income_sources ORDER BY id ASC'),
     db.getAllAsync<Category>('SELECT * FROM categories ORDER BY id ASC'),
     db.getAllAsync<Transaction>('SELECT * FROM transactions ORDER BY id ASC'),
   ]);
 
   return {
-    version: 3,
+    version: 4,
     exportedAt: new Date().toISOString(),
     settings: Object.fromEntries(settingsRows.map((row) => [row.key, row.value])),
     wallets,
+    incomeSources,
     categories,
     transactions,
   };
@@ -45,8 +55,13 @@ export function parseBackupPayload(raw: string): BackupPayload {
     throw new Error('Backup file is empty or invalid.');
   }
 
-  const payload = data as Partial<BackupPayload>;
-  if (payload.version !== 1 && payload.version !== 2 && payload.version !== 3) {
+  const payload = data as Partial<BackupPayload> & { income_sources?: IncomeSource[] };
+  if (
+    payload.version !== 1 &&
+    payload.version !== 2 &&
+    payload.version !== 3 &&
+    payload.version !== 4
+  ) {
     throw new Error('Unsupported backup version.');
   }
   if (!payload.settings || typeof payload.settings !== 'object') {
@@ -75,6 +90,22 @@ export function parseBackupPayload(raw: string): BackupPayload {
     }
   }
 
+  const incomeSources: IncomeSource[] = [];
+  const rawSources = payload.incomeSources ?? payload.income_sources;
+  if (Array.isArray(rawSources)) {
+    for (const source of rawSources) {
+      if (!source || typeof source.name !== 'string') {
+        throw new Error('Backup has an invalid income source.');
+      }
+      incomeSources.push({
+        id: Number(source.id),
+        name: source.name,
+        sort_order: source.sort_order ?? 0,
+        created_at: source.created_at || new Date().toISOString(),
+      });
+    }
+  }
+
   const categories: Category[] = [];
   for (const category of payload.categories) {
     if (!category || typeof category.name !== 'string' || !CATEGORY_TYPES.has(category.type)) {
@@ -99,15 +130,23 @@ export function parseBackupPayload(raw: string): BackupPayload {
       throw new Error('Backup has an invalid transaction.');
     }
     const kind: TransactionKind = tx.kind === 'income' ? 'income' : 'expense';
+    let incomeSource = tx.income_source ?? '';
+    let note = tx.note ?? '';
+    // Legacy: income note was the source
+    if (kind === 'income' && !incomeSource && note) {
+      incomeSource = note;
+      note = '';
+    }
     transactions.push({
       id: Number(tx.id),
       amount: asCents ? tx.amount : toCents(tx.amount),
       category_id: tx.category_id ?? null,
-      note: tx.note ?? '',
+      note,
       date: tx.date,
       created_at: tx.created_at || new Date().toISOString(),
       kind,
       wallet_id: tx.wallet_id != null ? Number(tx.wallet_id) : 0,
+      income_source: incomeSource,
     });
   }
 
@@ -119,10 +158,11 @@ export function parseBackupPayload(raw: string): BackupPayload {
   settings.money_as_cents = '1';
 
   return {
-    version: 3,
+    version: 4,
     exportedAt: typeof payload.exportedAt === 'string' ? payload.exportedAt : new Date().toISOString(),
     settings,
     wallets,
+    incomeSources,
     categories,
     transactions,
   };
@@ -137,8 +177,9 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
       DELETE FROM transactions;
       DELETE FROM categories;
       DELETE FROM wallets;
+      DELETE FROM income_sources;
       DELETE FROM settings;
-      DELETE FROM sqlite_sequence WHERE name IN ('transactions', 'categories', 'wallets');
+      DELETE FROM sqlite_sequence WHERE name IN ('transactions', 'categories', 'wallets', 'income_sources');
     `);
 
     for (const [key, value] of Object.entries(payload.settings)) {
@@ -168,7 +209,6 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
         },
       ];
     } else {
-      // Insert Main first, then children
       const sorted = [...wallets].sort((a, b) => b.is_main - a.is_main || a.id - b.id);
       for (const wallet of sorted) {
         await db.runAsync(
@@ -185,6 +225,16 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
     }
 
     const mainId = wallets.find((w) => w.is_main === 1)?.id ?? wallets[0]?.id ?? 1;
+
+    for (const source of payload.incomeSources) {
+      await db.runAsync(
+        `INSERT INTO income_sources (id, name, sort_order, created_at) VALUES (?, ?, ?, ?)`,
+        source.id,
+        source.name,
+        source.sort_order ?? 0,
+        source.created_at || new Date().toISOString(),
+      );
+    }
 
     for (const category of payload.categories) {
       await db.runAsync(
@@ -203,8 +253,8 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
 
     for (const tx of payload.transactions) {
       await db.runAsync(
-        `INSERT INTO transactions (id, amount, category_id, note, date, created_at, kind, wallet_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO transactions (id, amount, category_id, note, date, created_at, kind, wallet_id, income_source)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         tx.id,
         tx.amount,
         tx.category_id,
@@ -213,6 +263,7 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
         tx.created_at || new Date().toISOString(),
         tx.kind === 'income' ? 'income' : 'expense',
         tx.wallet_id && tx.wallet_id > 0 ? tx.wallet_id : mainId,
+        tx.income_source ?? '',
       );
     }
   });

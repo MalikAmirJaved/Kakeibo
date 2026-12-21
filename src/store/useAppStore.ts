@@ -16,6 +16,7 @@ import {
   listTransactionsForMonth,
   updateTransaction,
 } from '@/db/transactions';
+import { ensureIncomeSource, listIncomeSources } from '@/db/incomeSources';
 import {
   createWallet,
   deleteWallet,
@@ -23,7 +24,14 @@ import {
   listWallets,
   renameWallet,
 } from '@/db/wallets';
-import type { AppSettings, Category, CategoryType, TransactionWithCategory, Wallet } from '@/types';
+import type {
+  AppSettings,
+  Category,
+  CategoryType,
+  IncomeSource,
+  TransactionWithCategory,
+  Wallet,
+} from '@/types';
 import { create } from 'zustand';
 
 type MoneyInput = {
@@ -32,6 +40,7 @@ type MoneyInput = {
   date: string;
   categoryId?: number | null;
   walletId: number;
+  incomeSource?: string;
 };
 
 type AppState = {
@@ -41,6 +50,7 @@ type AppState = {
   selectedMonth: Date;
   categories: Category[];
   wallets: Wallet[];
+  incomeSources: IncomeSource[];
   selectedWalletId: number | null;
   transactions: TransactionWithCategory[];
   spentByCategory: Record<number, number>;
@@ -52,11 +62,12 @@ type AppState = {
   setSelectedMonth: (month: Date) => Promise<void>;
   setSelectedWalletId: (walletId: number) => Promise<void>;
   addExpense: (input: MoneyInput & { categoryId: number | null }) => Promise<void>;
-  addIncome: (input: MoneyInput) => Promise<void>;
+  addIncome: (input: MoneyInput & { incomeSource: string }) => Promise<void>;
   updateExpense: (
     input: MoneyInput & { id: number; categoryId: number | null },
   ) => Promise<void>;
-  updateIncome: (input: MoneyInput & { id: number }) => Promise<void>;
+  updateIncome: (input: MoneyInput & { id: number; incomeSource: string }) => Promise<void>;
+
   removeExpense: (id: number) => Promise<void>;
   removeTransaction: (id: number) => Promise<void>;
   saveCategoryBudget: (id: number, amount: number) => Promise<void>;
@@ -88,7 +99,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   selectedMonth: new Date(),
   categories: [],
   wallets: [],
+  incomeSources: [],
   selectedWalletId: null,
+
   transactions: [],
   spentByCategory: {},
   monthSpent: 0,
@@ -122,16 +135,25 @@ export const useAppStore = create<AppState>((set, get) => ({
     const month = get().selectedMonth;
     const main = await getMainWallet();
 
-    const [categories, wallets, transactions, spentByCategory, monthSpent, monthIncome, settings] =
-      await Promise.all([
-        listCategories(),
-        listWallets(),
-        listTransactionsForMonth(month),
-        getMonthSpentByCategory(month),
-        getMonthTotalSpent(month),
-        getMonthTotalIncome(month),
-        getSettings(),
-      ]);
+    const [
+      categories,
+      wallets,
+      incomeSources,
+      transactions,
+      spentByCategory,
+      monthSpent,
+      monthIncome,
+      settings,
+    ] = await Promise.all([
+      listCategories(),
+      listWallets(),
+      listIncomeSources(),
+      listTransactionsForMonth(month),
+      getMonthSpentByCategory(month),
+      getMonthTotalSpent(month),
+      getMonthTotalIncome(month),
+      getSettings(),
+    ]);
 
     let nextSelected = get().selectedWalletId;
     if (nextSelected == null || !wallets.some((w) => w.id === nextSelected)) {
@@ -141,6 +163,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({
       categories,
       wallets,
+      incomeSources,
       transactions,
       spentByCategory,
       monthSpent,
@@ -149,6 +172,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       selectedWalletId: nextSelected,
     });
   },
+
 
 
   setSelectedMonth: async (month) => {
@@ -175,6 +199,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   addIncome: async (input) => {
+    const incomeSource = await ensureIncomeSource(input.incomeSource || 'Income');
     await createTransaction({
       amount: input.amount,
       categoryId: null,
@@ -182,9 +207,11 @@ export const useAppStore = create<AppState>((set, get) => ({
       date: input.date,
       kind: 'income',
       walletId: input.walletId,
+      incomeSource,
     });
     await get().refresh();
   },
+
 
   updateExpense: async (input) => {
     await updateTransaction({
@@ -200,6 +227,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   updateIncome: async (input) => {
+    const incomeSource = await ensureIncomeSource(input.incomeSource || 'Income');
     await updateTransaction({
       id: input.id,
       amount: input.amount,
@@ -208,6 +236,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       date: input.date,
       kind: 'income',
       walletId: input.walletId,
+      incomeSource,
     });
     await get().refresh();
   },

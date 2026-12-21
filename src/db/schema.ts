@@ -1,5 +1,7 @@
 import { getDb } from '@/db/client';
+import { ensureDefaultIncomeSources } from '@/db/incomeSources';
 import { ensureMainWallet } from '@/db/wallets';
+
 
 const MONEY_AS_CENTS_KEY = 'money_as_cents';
 
@@ -37,15 +39,25 @@ export async function migrate(): Promise<void> {
       created_at TEXT NOT NULL,
       kind TEXT NOT NULL DEFAULT 'expense',
       wallet_id INTEGER,
+      income_source TEXT NOT NULL DEFAULT '',
       FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL,
       FOREIGN KEY (wallet_id) REFERENCES wallets(id) ON DELETE RESTRICT
     );
+
 
     CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY NOT NULL,
       value TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS income_sources (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL UNIQUE,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
   `);
+
 
 
   const txColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(transactions)');
@@ -66,6 +78,32 @@ export async function migrate(): Promise<void> {
 
   await migrateMoneyToCents();
   await migrateWallets();
+  await migrateIncomeSources();
+}
+
+/** Seed default sources and move legacy income notes into income_source. */
+async function migrateIncomeSources(): Promise<void> {
+  const db = await getDb();
+  await ensureDefaultIncomeSources();
+
+
+  const txColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(transactions)');
+  const hasIncomeSource = txColumns.some((column) => column.name === 'income_source');
+  if (!hasIncomeSource) {
+    await db.execAsync(
+      `ALTER TABLE transactions ADD COLUMN income_source TEXT NOT NULL DEFAULT ''`,
+    );
+  }
+
+  // Old income used `note` as “where from”.
+  await db.runAsync(
+    `UPDATE transactions
+     SET income_source = note, note = ''
+     WHERE kind = 'income'
+       AND (income_source IS NULL OR income_source = '')
+       AND note IS NOT NULL
+       AND trim(note) != ''`,
+  );
 }
 
 /** Seed Main wallet and attach every transaction to a wallet. */

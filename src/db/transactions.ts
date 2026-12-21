@@ -25,8 +25,10 @@ function mapRow(row: TransactionWithCategory): TransactionWithCategory {
     kind: normalizeKind(row.kind),
     amount: fromCents(row.amount),
     wallet_id: row.wallet_id,
+    income_source: row.income_source ?? '',
   };
 }
+
 
 export async function listTransactionsForMonth(
   month: Date,
@@ -70,19 +72,23 @@ export async function createTransaction(input: {
   date: string;
   kind?: TransactionKind;
   walletId?: number | null;
+  incomeSource?: string;
 }): Promise<void> {
   const db = await getDb();
   const walletId = await resolveWalletId(input.walletId);
+  const kind = input.kind ?? 'expense';
+  const incomeSource = kind === 'income' ? (input.incomeSource ?? '').trim() : '';
   await db.runAsync(
-    `INSERT INTO transactions (amount, category_id, note, date, created_at, kind, wallet_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO transactions (amount, category_id, note, date, created_at, kind, wallet_id, income_source)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     toCents(input.amount),
     input.categoryId,
     input.note.trim(),
     input.date,
     new Date().toISOString(),
-    input.kind ?? 'expense',
+    kind,
     walletId,
+    incomeSource,
   );
 }
 
@@ -94,14 +100,17 @@ export async function updateTransaction(input: {
   date: string;
   kind?: TransactionKind;
   walletId?: number | null;
+  incomeSource?: string;
 }): Promise<void> {
   const db = await getDb();
   const amount = toCents(input.amount);
   const walletId = await resolveWalletId(input.walletId);
+  const incomeSource =
+    input.kind === 'income' ? (input.incomeSource ?? '').trim() : (input.incomeSource ?? '').trim();
   if (input.kind) {
     await db.runAsync(
       `UPDATE transactions
-       SET amount = ?, category_id = ?, note = ?, date = ?, kind = ?, wallet_id = ?
+       SET amount = ?, category_id = ?, note = ?, date = ?, kind = ?, wallet_id = ?, income_source = ?
        WHERE id = ?`,
       amount,
       input.categoryId,
@@ -109,6 +118,7 @@ export async function updateTransaction(input: {
       input.date,
       input.kind,
       walletId,
+      input.kind === 'income' ? incomeSource : '',
       input.id,
     );
     return;
@@ -116,16 +126,18 @@ export async function updateTransaction(input: {
 
   await db.runAsync(
     `UPDATE transactions
-     SET amount = ?, category_id = ?, note = ?, date = ?, wallet_id = ?
+     SET amount = ?, category_id = ?, note = ?, date = ?, wallet_id = ?, income_source = ?
      WHERE id = ?`,
     amount,
     input.categoryId,
     input.note.trim(),
     input.date,
     walletId,
+    incomeSource,
     input.id,
   );
 }
+
 
 export async function getTransactionById(id: number): Promise<TransactionWithCategory | null> {
   const db = await getDb();

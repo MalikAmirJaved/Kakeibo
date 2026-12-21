@@ -87,11 +87,24 @@ All categories live in SQLite. Defaults are seeded on launch (missing names only
 | kind | text | `expense` or `income` |
 | category_id | integer FK | Nullable; used for expenses |
 | wallet_id | integer FK | Required; defaults to Main |
-| note | text | Optional (income source / expense note) |
+| income_source | text | Income “where from”; empty for expenses |
+| note | text | Optional note (expense or income) |
+
 | date | text | Local `YYYY-MM-DD HH:mm` (legacy date-only still accepted) |
 | created_at | text | ISO |
 
 
+
+### `income_sources`
+
+Saved “where from” chips for income. Defaults: Salary, Freelance, Gift, Other. Typing a new source on save adds it here.
+
+| Field | Type | Notes |
+|-------|------|-------|
+| id | integer PK | |
+| name | text unique | |
+| sort_order | integer | |
+| created_at | text | ISO |
 
 ### `settings`
 
@@ -99,6 +112,7 @@ All categories live in SQLite. Defaults are seeded on launch (missing names only
 |-------|------|-------|
 | key | text PK | e.g. `currency`, `monthly_income`, `month_start_day` |
 | value | text | Store as string; parse in app |
+
 
 ## Rules for agents
 

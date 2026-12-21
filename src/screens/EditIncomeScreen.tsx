@@ -15,32 +15,31 @@ import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native';
 
-const INCOME_SOURCES = ['Salary', 'Freelance', 'Gift', 'Other'];
-
 type Props = NativeStackScreenProps<RootStackParamList, 'EditIncome'>;
 
 type FormValues = {
   amount: string;
+  source: string;
   note: string;
   date: string;
 };
 
 export function EditIncomeScreen({ navigation, route }: Props) {
   const { transactionId } = route.params;
-  const { wallets, settings, updateIncome, removeTransaction } = useAppStore();
+  const { wallets, incomeSources, settings, updateIncome, removeTransaction } = useAppStore();
   const [walletId, setWalletId] = useState<number | null>(null);
   const [walletError, setWalletError] = useState<string | undefined>();
+  const [sourceError, setSourceError] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-
   const { control, handleSubmit, reset, setValue, watch, formState } = useForm<FormValues>({
-    defaultValues: { amount: '', note: '', date: '' },
+    defaultValues: { amount: '', source: '', note: '', date: '' },
     mode: 'onSubmit',
     reValidateMode: 'onChange',
   });
 
-  const note = watch('note');
+  const source = watch('source');
   const { errors } = formState;
   const close = () => navigation.goBack();
 
@@ -58,7 +57,8 @@ export function EditIncomeScreen({ navigation, route }: Props) {
         setWalletId(row.wallet_id);
         reset({
           amount: String(row.amount),
-          note: row.note ?? '',
+          source: row.income_source || row.note || '',
+          note: row.income_source ? row.note ?? '' : '',
           date: normalizeDateTime(row.date),
         });
       } catch (error) {
@@ -79,7 +79,12 @@ export function EditIncomeScreen({ navigation, route }: Props) {
       setWalletError('Pick a wallet');
       return;
     }
+    if (!values.source.trim()) {
+      setSourceError('Where from is required');
+      return;
+    }
     setWalletError(undefined);
+    setSourceError(undefined);
 
     const amount = Number(values.amount);
     const date = normalizeDateTime(values.date.trim());
@@ -89,7 +94,8 @@ export function EditIncomeScreen({ navigation, route }: Props) {
       await updateIncome({
         id: transactionId,
         amount,
-        note: values.note.trim() || 'Income',
+        incomeSource: values.source.trim(),
+        note: values.note.trim(),
         date,
         walletId,
       });
@@ -100,7 +106,6 @@ export function EditIncomeScreen({ navigation, route }: Props) {
       setSaving(false);
     }
   });
-
 
   const onDelete = () => {
     Alert.alert('Delete income?', 'This cannot be undone.', [
@@ -153,7 +158,6 @@ export function EditIncomeScreen({ navigation, route }: Props) {
               showSoftInputOnFocus
               accessibilityLabel="Income amount"
             />
-
           )}
         />
         <FieldError message={errors.amount?.message} />
@@ -170,19 +174,23 @@ export function EditIncomeScreen({ navigation, route }: Props) {
       />
 
       <View className="gap-2">
-        <Text className="text-sm font-medium text-stone-700">Where from?</Text>
-
+        <Text className={`text-sm font-medium ${sourceError ? 'text-rose-700' : 'text-stone-700'}`}>
+          Where from?
+        </Text>
         <View className="flex-row flex-wrap gap-2">
-          {INCOME_SOURCES.map((source) => {
-            const selected = note === source;
+          {incomeSources.map((item) => {
+            const selected = source.trim().toLowerCase() === item.name.toLowerCase();
             return (
               <Pressable
-                key={source}
-                onPress={() => setValue('note', source)}
+                key={item.id}
+                onPress={() => {
+                  setValue('source', item.name);
+                  setSourceError(undefined);
+                }}
                 className={`rounded-full px-3 py-2 ${selected ? 'bg-emerald-800' : 'border border-stone-300 bg-white'}`}
               >
                 <Text className={`text-sm ${selected ? 'text-white' : 'text-stone-800'}`}>
-                  {source}
+                  {item.name}
                 </Text>
               </Pressable>
             );
@@ -190,13 +198,35 @@ export function EditIncomeScreen({ navigation, route }: Props) {
         </View>
         <Controller
           control={control}
+          name="source"
+          render={({ field: { onChange, value } }) => (
+            <TextInput
+              className={inputClassName(!!sourceError)}
+              placeholder="Or type a new source"
+              value={value}
+              onChangeText={(text) => {
+                onChange(text);
+                if (sourceError) setSourceError(undefined);
+              }}
+              accessibilityLabel="Income source"
+            />
+          )}
+        />
+        <FieldError message={sourceError} />
+      </View>
+
+      <View className="gap-2">
+        <Text className="text-sm font-medium text-stone-700">Note (optional)</Text>
+        <Controller
+          control={control}
           name="note"
           render={({ field: { onChange, value } }) => (
             <TextInput
               className={inputClassName()}
+              placeholder="e.g. December paycheck"
               value={value}
               onChangeText={onChange}
-              accessibilityLabel="Income source"
+              accessibilityLabel="Income note"
             />
           )}
         />
