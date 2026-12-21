@@ -7,7 +7,9 @@ import { getTransactionById } from '@/db/transactions';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import { normalizeDateTime } from '@/utils/dates';
+import { sanitizeMoneyInput } from '@/utils/money';
 import { validateAmount, validateDateTime } from '@/utils/validation';
+
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -142,12 +144,13 @@ export function EditExpenseScreen({ navigation, route }: Props) {
               className={amountInputClassName(!!errors.amount)}
               keyboardType="decimal-pad"
               value={value}
-              onChangeText={onChange}
+              onChangeText={(text) => onChange(sanitizeMoneyInput(text))}
               onBlur={onBlur}
               editable
               showSoftInputOnFocus
               accessibilityLabel="Expense amount"
             />
+
           )}
         />
         <FieldError message={errors.amount?.message} />

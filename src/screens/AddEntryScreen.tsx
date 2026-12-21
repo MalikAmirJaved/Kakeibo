@@ -7,7 +7,9 @@ import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import type { TransactionKind } from '@/types';
 import { normalizeDateTime, toDateTime } from '@/utils/dates';
+import { sanitizeMoneyInput } from '@/utils/money';
 import { validateAmount, validateDateTime } from '@/utils/validation';
+
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -161,13 +163,14 @@ export function AddEntryScreen({ navigation, route }: Props) {
               keyboardType="decimal-pad"
               placeholder="0"
               value={value}
-              onChangeText={onChange}
+              onChangeText={(text) => onChange(sanitizeMoneyInput(text))}
               onBlur={onBlur}
               autoFocus
               editable
               showSoftInputOnFocus
               accessibilityLabel={isIncome ? 'Income amount' : 'Expense amount'}
             />
+
           )}
         />
         <FieldError message={errors.amount?.message} />

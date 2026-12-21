@@ -4,7 +4,9 @@ import { chipClassName, inputClassName } from '@/components/formStyles';
 import { CATEGORY_TYPE_HINTS, CATEGORY_TYPE_LABELS } from '@/constants/categories';
 import type { Category, CategoryType } from '@/types';
 import { parentCategoryOptions } from '@/utils/categories';
+import { sanitizeMoneyInput } from '@/utils/money';
 import { validateNonNegativeNumber, validateRequired } from '@/utils/validation';
+
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, Text, TextInput, View } from 'react-native';
 
@@ -226,7 +228,7 @@ export function CategoryFormModal({
               placeholder="0"
               value={budget}
               onChangeText={(text) => {
-                setBudget(text);
+                setBudget(sanitizeMoneyInput(text));
                 if (errors.budget) setErrors((prev) => ({ ...prev, budget: undefined }));
               }}
               editable
