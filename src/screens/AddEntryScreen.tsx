@@ -1,7 +1,8 @@
 import { BottomSheet } from '@/components/BottomSheet';
+import { CategoryPicker } from '@/components/CategoryPicker';
 import { DateTimePickerField } from '@/components/DateTimePickerField';
 import { FieldError } from '@/components/FieldError';
-import { amountInputClassName, chipClassName, inputClassName } from '@/components/formStyles';
+import { amountInputClassName, inputClassName } from '@/components/formStyles';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import type { TransactionKind } from '@/types';
@@ -11,6 +12,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+
 
 const INCOME_SOURCES = ['Salary', 'Freelance', 'Gift', 'Other'];
 
@@ -24,7 +26,8 @@ type FormValues = {
 
 export function AddEntryScreen({ navigation, route }: Props) {
   const initialTab = route.params?.tab === 'income' ? 'income' : 'expense';
-  const { categories, addExpense, addIncome, settings } = useAppStore();
+  const { categories, addExpense, addIncome, addCategory, settings } = useAppStore();
+
   const [tab, setTab] = useState<TransactionKind>(initialTab);
   const [categoryId, setCategoryId] = useState<number | null>(categories[0]?.id ?? null);
   const [categoryError, setCategoryError] = useState<string | undefined>();
@@ -191,33 +194,17 @@ export function AddEntryScreen({ navigation, route }: Props) {
         </View>
       ) : (
         <>
-          <View className="gap-2">
-            <Text
-              className={`text-sm font-medium ${categoryError ? 'text-rose-700' : 'text-stone-700'}`}
-            >
-              Category
-            </Text>
-            <View className="flex-row flex-wrap gap-2">
-              {categories.map((category) => {
-                const selected = category.id === categoryId;
-                return (
-                  <Pressable
-                    key={category.id}
-                    onPress={() => {
-                      setCategoryId(category.id);
-                      setCategoryError(undefined);
-                    }}
-                    className={chipClassName(selected, !!categoryError)}
-                  >
-                    <Text className={`text-sm ${selected ? 'text-white' : 'text-stone-800'}`}>
-                      {category.name}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <FieldError message={categoryError} />
-          </View>
+          <CategoryPicker
+            categories={categories}
+            value={categoryId}
+            error={categoryError}
+            currency={settings.currency}
+            onChange={(id) => {
+              setCategoryId(id);
+              setCategoryError(undefined);
+            }}
+            onCreate={addCategory}
+          />
 
           <View className="gap-2">
             <Text className="text-sm font-medium text-stone-700">Note (optional)</Text>
@@ -237,6 +224,7 @@ export function AddEntryScreen({ navigation, route }: Props) {
           </View>
         </>
       )}
+
 
       <Controller
         control={control}

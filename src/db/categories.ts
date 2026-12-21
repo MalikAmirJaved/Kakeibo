@@ -19,7 +19,7 @@ export async function createCategory(input: {
   name: string;
   type: CategoryType;
   budgetAmount: number;
-}): Promise<void> {
+}): Promise<number> {
   const db = await getDb();
   const name = input.name.trim();
   if (!name) throw new Error('Category name is required');
@@ -29,7 +29,7 @@ export async function createCategory(input: {
   );
   const sortOrder = (maxSort?.m ?? 0) + 1;
 
-  await db.runAsync(
+  const result = await db.runAsync(
     `INSERT INTO categories (name, type, budget_amount, color, sort_order, created_at)
      VALUES (?, ?, ?, ?, ?, ?)`,
     name,
@@ -39,6 +39,8 @@ export async function createCategory(input: {
     sortOrder,
     new Date().toISOString(),
   );
+
+  return Number(result.lastInsertRowId);
 }
 
 export async function updateCategory(input: {

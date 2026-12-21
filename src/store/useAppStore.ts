@@ -53,7 +53,7 @@ type AppState = {
     name: string;
     type: CategoryType;
     budgetAmount: number;
-  }) => Promise<void>;
+  }) => Promise<number>;
   editCategory: (input: {
     id: number;
     name: string;
@@ -178,8 +178,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   addCategory: async (input) => {
-    await createCategory(input);
+    const id = await createCategory(input);
     await get().refresh();
+    return id;
   },
 
   editCategory: async (input) => {
