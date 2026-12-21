@@ -7,8 +7,10 @@ import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import type { Category, CategoryType } from '@/types';
 import { exportBackupFile, importBackupFile } from '@/utils/backupFiles';
+import { categoryDisplayName } from '@/utils/categories';
 import { formatMoney } from '@/utils/money';
 import { validateCurrencyCode } from '@/utils/validation';
+
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
@@ -244,14 +246,18 @@ export function BudgetScreen() {
                 className="rounded-2xl bg-white px-4 py-4 active:bg-stone-50"
               >
                 <View className="flex-row items-start justify-between gap-3">
-                  <View className="flex-1">
-                    <Text className="text-base font-semibold text-stone-900">{category.name}</Text>
+                  <View className={`flex-1 ${category.parent_id != null ? 'pl-3' : ''}`}>
+                    <Text className="text-base font-semibold text-stone-900">
+                      {categoryDisplayName(category, categories)}
+                    </Text>
                     <Text className="mt-1 text-xs text-stone-500">
                       {CATEGORY_TYPE_LABELS[category.type as CategoryType]}
+                      {category.parent_id != null ? ' · child' : ''}
                     </Text>
                   </View>
                   <Text className="text-sm font-medium text-stone-500">Edit</Text>
                 </View>
+
                 <Text
                   className={`mt-3 text-sm font-medium ${over ? 'text-rose-700' : 'text-stone-700'}`}
                 >
@@ -298,13 +304,16 @@ export function BudgetScreen() {
       <CategoryFormModal
         visible={editor.mode !== 'closed'}
         mode={editor.mode === 'edit' ? 'edit' : 'add'}
+        categories={categories}
         currency={settings.currency}
         initial={
           editor.mode === 'edit'
             ? {
+                id: editor.category.id,
                 name: editor.category.name,
                 type: editor.category.type,
                 budget: String(editor.category.budget_amount),
+                parentId: editor.category.parent_id,
               }
             : undefined
         }
@@ -316,6 +325,7 @@ export function BudgetScreen() {
               name: values.name,
               type: values.type,
               budgetAmount: values.budgetAmount,
+              parentId: values.parentId,
             });
             return;
           }
@@ -323,6 +333,7 @@ export function BudgetScreen() {
         }}
         onDelete={editor.mode === 'edit' ? () => confirmDelete(editor.category) : undefined}
       />
+
     </Screen>
   );
 }

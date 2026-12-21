@@ -2,6 +2,7 @@ import { CategoryFormModal } from '@/components/CategoryFormModal';
 import { FieldError } from '@/components/FieldError';
 import { chipClassName } from '@/components/formStyles';
 import type { Category, CategoryType } from '@/types';
+import { categoryDisplayName } from '@/utils/categories';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -15,6 +16,7 @@ type Props = {
     name: string;
     type: CategoryType;
     budgetAmount: number;
+    parentId?: number | null;
   }) => Promise<number>;
 };
 
@@ -36,17 +38,18 @@ export function CategoryPicker({
       <View className="flex-row flex-wrap gap-2">
         {categories.map((category) => {
           const selected = category.id === value;
+          const label = categoryDisplayName(category, categories);
           return (
             <Pressable
               key={category.id}
               onPress={() => onChange(category.id)}
               accessibilityRole="button"
               accessibilityState={{ selected }}
-              accessibilityLabel={category.name}
+              accessibilityLabel={label}
               className={chipClassName(selected, !!error)}
             >
               <Text className={`text-sm ${selected ? 'text-white' : 'text-stone-800'}`}>
-                {category.name}
+                {label}
               </Text>
             </Pressable>
           );
@@ -65,7 +68,10 @@ export function CategoryPicker({
       <CategoryFormModal
         visible={customOpen}
         mode="add"
+        categories={categories}
         currency={currency}
+        defaultParentId={value}
+        requireParent
         onClose={() => setCustomOpen(false)}
         onSubmit={async (values) => {
           const id = await onCreate(values);

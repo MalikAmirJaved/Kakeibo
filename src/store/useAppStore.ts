@@ -53,13 +53,16 @@ type AppState = {
     name: string;
     type: CategoryType;
     budgetAmount: number;
+    parentId?: number | null;
   }) => Promise<number>;
   editCategory: (input: {
     id: number;
     name: string;
     type: CategoryType;
     budgetAmount: number;
+    parentId?: number | null;
   }) => Promise<void>;
+
   removeCategory: (id: number) => Promise<void>;
   saveMonthlyIncome: (amount: number) => Promise<void>;
   saveCurrency: (currency: string) => Promise<void>;

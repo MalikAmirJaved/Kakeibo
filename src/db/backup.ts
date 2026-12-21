@@ -52,11 +52,23 @@ export function parseBackupPayload(raw: string): BackupPayload {
     throw new Error('Backup is missing categories or transactions.');
   }
 
+  const categories: Category[] = [];
   for (const category of payload.categories) {
     if (!category || typeof category.name !== 'string' || !CATEGORY_TYPES.has(category.type)) {
       throw new Error('Backup has an invalid category.');
     }
+    categories.push({
+      id: Number(category.id),
+      name: category.name,
+      type: category.type,
+      budget_amount: Number(category.budget_amount) || 0,
+      color: category.color || '#57534e',
+      sort_order: category.sort_order ?? 0,
+      created_at: category.created_at || new Date().toISOString(),
+      parent_id: category.parent_id ?? null,
+    });
   }
+
 
   const transactions: Transaction[] = [];
   for (const tx of payload.transactions) {
@@ -79,7 +91,7 @@ export function parseBackupPayload(raw: string): BackupPayload {
     version: 1,
     exportedAt: typeof payload.exportedAt === 'string' ? payload.exportedAt : new Date().toISOString(),
     settings: payload.settings as Record<string, string>,
-    categories: payload.categories as Category[],
+    categories,
     transactions,
   };
 }
@@ -107,8 +119,8 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
 
     for (const category of payload.categories) {
       await db.runAsync(
-        `INSERT INTO categories (id, name, type, budget_amount, color, sort_order, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO categories (id, name, type, budget_amount, color, sort_order, created_at, parent_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         category.id,
         category.name,
         category.type,
@@ -116,8 +128,10 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
         category.color || '#57534e',
         category.sort_order ?? 0,
         category.created_at || new Date().toISOString(),
+        category.parent_id ?? null,
       );
     }
+
 
     for (const tx of payload.transactions) {
       await db.runAsync(

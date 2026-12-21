@@ -31,11 +31,19 @@ export async function migrate(): Promise<void> {
     );
   `);
 
-  const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(transactions)');
-  const hasKind = columns.some((column) => column.name === 'kind');
+  const txColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(transactions)');
+  const hasKind = txColumns.some((column) => column.name === 'kind');
   if (!hasKind) {
     await db.execAsync(
       `ALTER TABLE transactions ADD COLUMN kind TEXT NOT NULL DEFAULT 'expense'`,
     );
+  }
+
+  const categoryColumns = await db.getAllAsync<{ name: string }>(
+    'PRAGMA table_info(categories)',
+  );
+  const hasParentId = categoryColumns.some((column) => column.name === 'parent_id');
+  if (!hasParentId) {
+    await db.execAsync('ALTER TABLE categories ADD COLUMN parent_id INTEGER');
   }
 }

@@ -10,6 +10,8 @@ export type Category = {
   color: string;
   sort_order: number;
   created_at: string;
+  /** Null = top-level; otherwise points at another category. */
+  parent_id: number | null;
 };
 
 export type Transaction = {
