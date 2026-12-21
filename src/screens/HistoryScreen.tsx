@@ -3,7 +3,9 @@ import { MonthFilter } from '@/components/MonthFilter';
 import { Screen } from '@/components/Screen';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
+import { formatEntryWhen } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
+
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Alert, Pressable, Text, View } from 'react-native';
@@ -69,9 +71,10 @@ export function HistoryScreen() {
                     {isIncome ? item.note || 'Income' : item.category_name ?? 'Uncategorized'}
                   </Text>
                   <Text className="mt-0.5 text-xs text-stone-500">
-                    {isIncome ? 'Income' : 'Expense'} · {item.date}
+                    {isIncome ? 'Income' : 'Expense'} · {formatEntryWhen(item.date)}
                     {!isIncome && item.note ? ` · ${item.note}` : ''}
                   </Text>
+
                   <Text className="mt-1 text-[11px] text-stone-400">
                     Tap to edit · long-press to delete
                   </Text>

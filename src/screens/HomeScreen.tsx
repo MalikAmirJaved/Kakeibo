@@ -4,7 +4,9 @@ import { MonthFilter } from '@/components/MonthFilter';
 import { Screen } from '@/components/Screen';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
+import { formatEntryWhen } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
+
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Pressable, Text, View } from 'react-native';
@@ -186,9 +188,10 @@ export function HomeScreen() {
                       {isIncome ? item.note || 'Income' : item.category_name ?? 'Uncategorized'}
                     </Text>
                     <Text className="mt-0.5 text-xs text-stone-500">
-                      {isIncome ? 'Income' : 'Expense'} · {item.date}
+                      {isIncome ? 'Income' : 'Expense'} · {formatEntryWhen(item.date)}
                       {!isIncome && item.note ? ` · ${item.note}` : ''}
                     </Text>
+
                   </View>
                   <Text
                     className={`text-base font-semibold ${isIncome ? 'text-emerald-700' : 'text-stone-900'}`}

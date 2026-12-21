@@ -70,7 +70,7 @@ Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`
 | kind | text | `expense` or `income` |
 | category_id | integer FK | Nullable; used for expenses |
 | note | text | Optional (income source / expense note) |
-| date | text | ISO date |
+| date | text | Local `YYYY-MM-DD HH:mm` (legacy date-only still accepted) |
 | created_at | text | ISO |
 
 

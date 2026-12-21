@@ -2,7 +2,8 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { getTransactionById } from '@/db/transactions';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
-import { isValidISODate } from '@/utils/dates';
+import { isValidDateTime, normalizeDateTime } from '@/utils/dates';
+
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -44,7 +45,7 @@ export function EditExpenseScreen({ navigation, route }: Props) {
         reset({
           amount: String(row.amount),
           note: row.note ?? '',
-          date: row.date,
+          date: normalizeDateTime(row.date),
         });
       } catch (error) {
         if (!active) return;
@@ -69,9 +70,9 @@ export function EditExpenseScreen({ navigation, route }: Props) {
       Alert.alert('Pick a category', 'Choose where this expense belongs.');
       return;
     }
-    const date = values.date.trim();
-    if (!isValidISODate(date)) {
-      Alert.alert('Invalid date', 'Use a real date like 2026-12-19.');
+    const date = normalizeDateTime(values.date.trim());
+    if (!isValidDateTime(date)) {
+      Alert.alert('Invalid date & time', 'Use a format like 2026-12-21 14:30.');
       return;
     }
 
@@ -84,6 +85,7 @@ export function EditExpenseScreen({ navigation, route }: Props) {
         note: values.note,
         date,
       });
+
       close();
     } catch (error) {
       Alert.alert('Could not save', error instanceof Error ? error.message : 'Try again.');
@@ -162,7 +164,8 @@ export function EditExpenseScreen({ navigation, route }: Props) {
       </View>
 
       <View className="gap-2">
-        <Text className="text-sm font-medium text-stone-700">Date (YYYY-MM-DD)</Text>
+        <Text className="text-sm font-medium text-stone-700">Date & time (YYYY-MM-DD HH:mm)</Text>
+
         <Controller
           control={control}
           name="date"
