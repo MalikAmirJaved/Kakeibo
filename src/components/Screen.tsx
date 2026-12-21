@@ -13,6 +13,8 @@ type Props = {
   floatingAction?: ReactNode;
   /** Pull down to reload data. Default true when scroll is on. */
   pullToRefresh?: boolean;
+  /** Custom reload; defaults to store refresh. */
+  onRefresh?: () => Promise<void>;
 };
 
 export function Screen({
@@ -23,14 +25,15 @@ export function Screen({
   right,
   floatingAction,
   pullToRefresh = true,
+  onRefresh,
 }: Props) {
-  const refresh = useAppStore((state) => state.refresh);
+  const storeRefresh = useAppStore((state) => state.refresh);
   const [refreshing, setRefreshing] = useState(false);
 
-  const onRefresh = async () => {
+  const handleRefresh = async () => {
     setRefreshing(true);
     try {
-      await refresh();
+      await (onRefresh ? onRefresh() : storeRefresh());
     } finally {
       setRefreshing(false);
     }
@@ -48,7 +51,7 @@ export function Screen({
       keyboardShouldPersistTaps="handled"
       refreshControl={
         pullToRefresh ? (
-          <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />
+          <RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} />
         ) : undefined
       }
     >

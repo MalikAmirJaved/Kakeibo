@@ -1,15 +1,17 @@
+import { DateRangeFilter } from '@/components/DateRangeFilter';
 import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
 import { chipClassName } from '@/components/formStyles';
+import { listTransactionsInRange } from '@/db/transactions';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
-import type { CategoryType, TransactionKind } from '@/types';
-import { formatEntryWhen } from '@/utils/dates';
+import type { CategoryType, TransactionKind, TransactionWithCategory } from '@/types';
+import { defaultMonthDateRange, formatEntryWhen } from '@/utils/dates';
 import { formatMoney } from '@/utils/money';
 
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 
 type KindFilter = 'all' | TransactionKind;
@@ -54,19 +56,35 @@ function FilterChip({
 export function HistoryScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const {
-    transactions,
     settings,
     removeTransaction,
     wallets,
     categories,
     incomeSources,
+    refresh,
   } = useAppStore();
+
+  const initialRange = defaultMonthDateRange();
+  const [from, setFrom] = useState(initialRange.from);
+  const [to, setTo] = useState(initialRange.to);
+  const [entries, setEntries] = useState<TransactionWithCategory[]>([]);
 
   const [kindFilter, setKindFilter] = useState<KindFilter>('all');
   const [walletFilter, setWalletFilter] = useState<number | 'all'>('all');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState<number | 'all'>('all');
   const [sourceFilter, setSourceFilter] = useState<string | 'all'>('all');
+
+  const loadEntries = useCallback(async (nextFrom = from, nextTo = to) => {
+    const rows = await listTransactionsInRange(nextFrom, nextTo);
+    setEntries(rows);
+  }, [from, to]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadEntries();
+    }, [loadEntries]),
+  );
 
   const showExpenseFilters = kindFilter === 'all' || kindFilter === 'expense';
   const showIncomeFilters = kindFilter === 'all' || kindFilter === 'income';
@@ -89,14 +107,14 @@ export function HistoryScreen() {
   const sourceOptions = Array.from(
     new Set([
       ...incomeSources.map((source) => source.name),
-      ...transactions
+      ...entries
         .filter((item) => item.kind === 'income')
         .map((item) => (item.income_source || '').trim())
         .filter(Boolean),
     ]),
   ).sort((a, b) => a.localeCompare(b));
 
-  const filtered = transactions.filter((item) => {
+  const filtered = entries.filter((item) => {
     if (kindFilter !== 'all' && item.kind !== kindFilter) return false;
     if (walletFilter !== 'all' && Number(item.wallet_id) !== Number(walletFilter)) return false;
 
@@ -124,15 +142,35 @@ export function HistoryScreen() {
         text: 'Delete',
         style: 'destructive',
         onPress: () => {
-          void removeTransaction(id);
+          void (async () => {
+            await removeTransaction(id);
+            await loadEntries();
+          })();
         },
       },
     ]);
   };
 
   return (
-    <Screen title="Money log" subtitle="Income and expenses this month">
+    <Screen
+      title="Money log"
+      subtitle="Income and expenses by date"
+      onRefresh={async () => {
+        await refresh();
+        await loadEntries();
+      }}
+    >
       <View className="gap-3">
+        <DateRangeFilter
+          from={from}
+          to={to}
+          onChange={({ from: nextFrom, to: nextTo }) => {
+            setFrom(nextFrom);
+            setTo(nextTo);
+            void loadEntries(nextFrom, nextTo);
+          }}
+        />
+
         <View className="gap-2">
           <Text className="text-sm font-medium text-stone-700">Type</Text>
           <View className="flex-row flex-wrap gap-2">
@@ -251,14 +289,14 @@ export function HistoryScreen() {
         ) : null}
 
         <Text className="text-xs text-stone-500">
-          {filtered.length} of {transactions.length} this month
+          {filtered.length} of {entries.length} in range
         </Text>
       </View>
 
-      {transactions.length === 0 ? (
+      {entries.length === 0 ? (
         <EmptyState
-          title="Nothing this month"
-          message="Add income or an expense, or pick another month."
+          title="Nothing in this range"
+          message="Add income or an expense, or widen the dates."
           actionLabel="Add income"
           onAction={() => navigation.navigate('Add', { tab: 'income' })}
         />

@@ -1,7 +1,7 @@
 import { getDb } from '@/db/client';
 import { ensureMainWallet } from '@/db/wallets';
 import type { Transaction, TransactionKind, TransactionWithCategory } from '@/types';
-import { monthRange } from '@/utils/dates';
+import { dateRangeBounds, monthRange } from '@/utils/dates';
 import { fromCents, toCents } from '@/utils/money';
 
 const SELECT_WITH_CATEGORY = `
@@ -30,12 +30,13 @@ function mapRow(row: TransactionWithCategory): TransactionWithCategory {
 }
 
 
-export async function listTransactionsForMonth(
-  month: Date,
+export async function listTransactionsInRange(
+  fromDate: string,
+  toDate: string,
   walletId?: number | null,
 ): Promise<TransactionWithCategory[]> {
   const db = await getDb();
-  const { start, end } = monthRange(month);
+  const { start, end } = dateRangeBounds(fromDate, toDate);
 
   if (walletId != null) {
     const rows = await db.getAllAsync<TransactionWithCategory>(
@@ -57,6 +58,14 @@ export async function listTransactionsForMonth(
     end,
   );
   return rows.map(mapRow);
+}
+
+export async function listTransactionsForMonth(
+  month: Date,
+  walletId?: number | null,
+): Promise<TransactionWithCategory[]> {
+  const { start, end } = monthRange(month);
+  return listTransactionsInRange(start.slice(0, 10), end.slice(0, 10), walletId);
 }
 
 async function resolveWalletId(walletId?: number | null): Promise<number> {
@@ -154,9 +163,12 @@ export async function deleteTransaction(id: number): Promise<void> {
   await db.runAsync('DELETE FROM transactions WHERE id = ?', id);
 }
 
-export async function getMonthSpentByCategory(month: Date): Promise<Record<number, number>> {
+export async function getSpentByCategoryInRange(
+  fromDate: string,
+  toDate: string,
+): Promise<Record<number, number>> {
   const db = await getDb();
-  const { start, end } = monthRange(month);
+  const { start, end } = dateRangeBounds(fromDate, toDate);
   const rows = await db.getAllAsync<{ category_id: number | null; total: number }>(
     `SELECT category_id, SUM(amount) as total
      FROM transactions
@@ -173,10 +185,15 @@ export async function getMonthSpentByCategory(month: Date): Promise<Record<numbe
   return map;
 }
 
-/** Overall (all wallets) — Main source of truth. */
-export async function getMonthTotalSpent(month: Date): Promise<number> {
-  const db = await getDb();
+export async function getMonthSpentByCategory(month: Date): Promise<Record<number, number>> {
   const { start, end } = monthRange(month);
+  return getSpentByCategoryInRange(start.slice(0, 10), end.slice(0, 10));
+}
+
+/** Overall (all wallets) — Main source of truth. */
+export async function getTotalSpentInRange(fromDate: string, toDate: string): Promise<number> {
+  const db = await getDb();
+  const { start, end } = dateRangeBounds(fromDate, toDate);
   const row = await db.getFirstAsync<{ total: number | null }>(
     `SELECT SUM(amount) as total
      FROM transactions
@@ -187,10 +204,15 @@ export async function getMonthTotalSpent(month: Date): Promise<number> {
   return fromCents(row?.total ?? 0);
 }
 
-/** Overall (all wallets) — Main source of truth. */
-export async function getMonthTotalIncome(month: Date): Promise<number> {
-  const db = await getDb();
+export async function getMonthTotalSpent(month: Date): Promise<number> {
   const { start, end } = monthRange(month);
+  return getTotalSpentInRange(start.slice(0, 10), end.slice(0, 10));
+}
+
+/** Overall (all wallets) — Main source of truth. */
+export async function getTotalIncomeInRange(fromDate: string, toDate: string): Promise<number> {
+  const db = await getDb();
+  const { start, end } = dateRangeBounds(fromDate, toDate);
   const row = await db.getFirstAsync<{ total: number | null }>(
     `SELECT SUM(amount) as total
      FROM transactions
@@ -199,6 +221,11 @@ export async function getMonthTotalIncome(month: Date): Promise<number> {
     end,
   );
   return fromCents(row?.total ?? 0);
+}
+
+export async function getMonthTotalIncome(month: Date): Promise<number> {
+  const { start, end } = monthRange(month);
+  return getTotalIncomeInRange(start.slice(0, 10), end.slice(0, 10));
 }
 
 export type { Transaction };
