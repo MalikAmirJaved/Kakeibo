@@ -9,9 +9,10 @@ import type { TransactionKind } from '@/types';
 import { normalizeDateTime, toDateTime } from '@/utils/dates';
 import { validateAmount, validateDateTime } from '@/utils/validation';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+
 
 
 const INCOME_SOURCES = ['Salary', 'Freelance', 'Gift', 'Other'];
@@ -32,6 +33,15 @@ export function AddEntryScreen({ navigation, route }: Props) {
   const [categoryId, setCategoryId] = useState<number | null>(categories[0]?.id ?? null);
   const [categoryError, setCategoryError] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
+  const amountRef = useRef<TextInput>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      amountRef.current?.focus();
+    }, 350);
+    return () => clearTimeout(timer);
+  }, []);
+
 
   const { control, handleSubmit, setValue, watch, reset, formState } = useForm<FormValues>({
     defaultValues: {
@@ -67,7 +77,9 @@ export function AddEntryScreen({ navigation, route }: Props) {
       note: next === 'income' ? 'Salary' : '',
       date: toDateTime(),
     });
+    setTimeout(() => amountRef.current?.focus(), 50);
   };
+
 
   const onSubmit = handleSubmit(async (values) => {
     if (tab === 'expense' && categoryId == null) {
@@ -144,12 +156,14 @@ export function AddEntryScreen({ navigation, route }: Props) {
           rules={{ validate: validateAmount }}
           render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
+              ref={amountRef}
               className={amountInputClassName(!!errors.amount)}
               keyboardType="decimal-pad"
               placeholder="0"
               value={value}
               onChangeText={onChange}
               onBlur={onBlur}
+              autoFocus
               editable
               showSoftInputOnFocus
               accessibilityLabel={isIncome ? 'Income amount' : 'Expense amount'}

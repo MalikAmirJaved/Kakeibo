@@ -14,7 +14,7 @@ Personal budget app (Kakeibo). Offline-only. No login. No server.
 | State | Zustand | App data + refresh |
 | Forms | React Hook Form | Add expense |
 | Dates | date-fns | Month ranges, formatting |
-| Date/time UI | @react-native-community/datetimepicker | Calendar then clock; no typed dates |
+| Date/time UI | In-app calendar + time sheet | Large bottom-sheet picker; no typed dates |
 | Icons | @expo/vector-icons | Tab icons |
 | Backup files | expo-file-system + expo-sharing + expo-document-picker | Local JSON export/import |
 
