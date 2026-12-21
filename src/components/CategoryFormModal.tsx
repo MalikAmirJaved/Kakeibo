@@ -131,8 +131,14 @@ export function CategoryFormModal({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View className="flex-1">
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+      statusBarTranslucent
+    >
+      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <BottomSheet
           title={mode === 'add' ? 'New category' : 'Edit category'}
           subtitle={`Monthly limit in ${currency}`}

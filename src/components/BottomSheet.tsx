@@ -1,11 +1,13 @@
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,6 +22,25 @@ type Props = {
 
 export function BottomSheet({ title, subtitle, onClose, children, right }: Props) {
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const onShow = Keyboard.addListener(showEvent, (event) => {
+      setKeyboardHeight(event.endCoordinates.height);
+    });
+    const onHide = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      onShow.remove();
+      onHide.remove();
+    };
+  }, []);
+
+  const sheetMaxHeight = Math.round(windowHeight * 0.88) - (Platform.OS === 'android' ? keyboardHeight : 0);
 
   return (
     <View style={styles.root} pointerEvents="box-none">
@@ -31,11 +52,20 @@ export function BottomSheet({ title, subtitle, onClose, children, right }: Props
       />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.sheetWrap}
+        style={[
+          styles.sheetWrap,
+          Platform.OS === 'android' ? { marginBottom: keyboardHeight } : null,
+        ]}
         pointerEvents="box-none"
       >
         <View
-          style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}
+          style={[
+            styles.sheet,
+            {
+              paddingBottom: Math.max(insets.bottom, 16),
+              maxHeight: Math.max(sheetMaxHeight, 240),
+            },
+          ]}
           className="bg-stone-100"
           pointerEvents="auto"
         >
@@ -65,6 +95,8 @@ export function BottomSheet({ title, subtitle, onClose, children, right }: Props
             keyboardDismissMode="on-drag"
             nestedScrollEnabled
             showsVerticalScrollIndicator={false}
+            bounces={false}
+            style={styles.scroll}
             contentContainerStyle={styles.content}
           >
             {children}
@@ -85,18 +117,23 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.45)',
   },
   sheetWrap: {
-    maxHeight: '88%',
     width: '100%',
+    justifyContent: 'flex-end',
   },
   sheet: {
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    maxHeight: '100%',
+    width: '100%',
     elevation: 8,
+    overflow: 'hidden',
+  },
+  scroll: {
+    flexGrow: 0,
   },
   content: {
     gap: 16,
     paddingHorizontal: 16,
     paddingBottom: 24,
+    flexGrow: 0,
   },
 });

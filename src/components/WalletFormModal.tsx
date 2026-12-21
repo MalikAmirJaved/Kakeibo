@@ -51,13 +51,20 @@ export function WalletFormModal({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View className="flex-1">
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+      statusBarTranslucent
+    >
+      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <BottomSheet
           title={mode === 'add' ? 'New wallet' : 'Edit wallet'}
           subtitle="Connected to Main"
           onClose={onClose}
         >
+
           <View className="gap-2">
             <Text className={`text-sm font-medium ${nameError ? 'text-rose-700' : 'text-stone-700'}`}>
               Name
