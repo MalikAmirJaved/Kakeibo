@@ -1,0 +1,256 @@
+import { BottomSheet } from '@/components/BottomSheet';
+import type { RootStackParamList } from '@/navigation/types';
+import { useAppStore } from '@/store/useAppStore';
+import type { TransactionKind } from '@/types';
+import { isValidISODate, toISODate } from '@/utils/dates';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useEffect, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+
+const INCOME_SOURCES = ['Salary', 'Freelance', 'Gift', 'Other'];
+
+type Props = NativeStackScreenProps<RootStackParamList, 'Add'>;
+
+type FormValues = {
+  amount: string;
+  note: string;
+  date: string;
+};
+
+export function AddEntryScreen({ navigation, route }: Props) {
+  const initialTab = route.params?.tab === 'income' ? 'income' : 'expense';
+  const { categories, addExpense, addIncome, settings } = useAppStore();
+  const [tab, setTab] = useState<TransactionKind>(initialTab);
+  const [categoryId, setCategoryId] = useState<number | null>(categories[0]?.id ?? null);
+  const [saving, setSaving] = useState(false);
+
+  const { control, handleSubmit, setValue, watch, reset, formState } = useForm<FormValues>({
+    defaultValues: {
+      amount: '',
+      note: initialTab === 'income' ? 'Salary' : '',
+      date: toISODate(),
+    },
+  });
+
+  const note = watch('note');
+
+  useEffect(() => {
+    setTab(route.params?.tab === 'income' ? 'income' : 'expense');
+  }, [route.params?.tab]);
+
+  useEffect(() => {
+    if (categoryId == null && categories[0]) {
+      setCategoryId(categories[0].id);
+    }
+  }, [categories, categoryId]);
+
+  const close = () => navigation.goBack();
+
+  const switchTab = (next: TransactionKind) => {
+    if (next === tab) return;
+    setTab(next);
+    reset({
+      amount: '',
+      note: next === 'income' ? 'Salary' : '',
+      date: toISODate(),
+    });
+  };
+
+  const onSubmit = handleSubmit(async (values) => {
+    const amount = Number(values.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      Alert.alert('Invalid amount', 'Enter an amount greater than zero.');
+      return;
+    }
+    const date = values.date.trim() || toISODate();
+    if (!isValidISODate(date)) {
+      Alert.alert('Invalid date', 'Use a real date like 2026-12-19.');
+      return;
+    }
+
+    try {
+      setSaving(true);
+      if (tab === 'income') {
+        await addIncome({
+          amount,
+          note: values.note.trim() || 'Income',
+          date,
+        });
+      } else {
+        if (categoryId == null) {
+          Alert.alert('Pick a category', 'Choose where this expense belongs.');
+          return;
+        }
+        await addExpense({
+          amount,
+          categoryId,
+          note: values.note,
+          date,
+        });
+      }
+      close();
+    } catch (error) {
+      Alert.alert('Could not save', error instanceof Error ? error.message : 'Try again.');
+    } finally {
+      setSaving(false);
+    }
+
+  });
+
+  const isIncome = tab === 'income';
+
+  return (
+    <BottomSheet
+      title="Add entry"
+      subtitle={`Amounts in ${settings.currency}`}
+      onClose={close}
+    >
+      <View className="flex-row rounded-xl bg-stone-200/80 p-1">
+        <Pressable
+          onPress={() => switchTab('expense')}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: !isIncome }}
+          className={`min-h-11 flex-1 items-center justify-center rounded-lg ${!isIncome ? 'bg-white' : ''}`}
+        >
+          <Text className={`text-sm font-semibold ${!isIncome ? 'text-stone-900' : 'text-stone-500'}`}>
+            Expense
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => switchTab('income')}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: isIncome }}
+          className={`min-h-11 flex-1 items-center justify-center rounded-lg ${isIncome ? 'bg-white' : ''}`}
+        >
+          <Text className={`text-sm font-semibold ${isIncome ? 'text-stone-900' : 'text-stone-500'}`}>
+            Income
+          </Text>
+        </Pressable>
+      </View>
+
+      <View className="gap-2">
+        <Text className="text-sm font-medium text-stone-700">Amount</Text>
+        <Controller
+          control={control}
+          name="amount"
+          rules={{ required: true }}
+          render={({ field: { onChange, value } }) => (
+            <TextInput
+              className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-lg text-stone-900"
+              keyboardType="decimal-pad"
+              placeholder="0"
+              value={value}
+              onChangeText={onChange}
+              accessibilityLabel={isIncome ? 'Income amount' : 'Expense amount'}
+            />
+          )}
+        />
+      </View>
+
+      {isIncome ? (
+        <View className="gap-2">
+          <Text className="text-sm font-medium text-stone-700">Where from?</Text>
+          <View className="flex-row flex-wrap gap-2">
+            {INCOME_SOURCES.map((source) => {
+              const selected = note === source;
+              return (
+                <Pressable
+                  key={source}
+                  onPress={() => setValue('note', source)}
+                  className={`rounded-full px-3 py-2 ${selected ? 'bg-emerald-800' : 'border border-stone-300 bg-white'}`}
+                >
+                  <Text className={`text-sm ${selected ? 'text-white' : 'text-stone-800'}`}>
+                    {source}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Controller
+            control={control}
+            name="note"
+            render={({ field: { onChange, value } }) => (
+              <TextInput
+                className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900"
+                placeholder="e.g. December salary"
+                value={value}
+                onChangeText={onChange}
+                accessibilityLabel="Income source"
+              />
+            )}
+          />
+        </View>
+      ) : (
+        <>
+          <View className="gap-2">
+            <Text className="text-sm font-medium text-stone-700">Category</Text>
+            <View className="flex-row flex-wrap gap-2">
+              {categories.map((category) => {
+                const selected = category.id === categoryId;
+                return (
+                  <Pressable
+                    key={category.id}
+                    onPress={() => setCategoryId(category.id)}
+                    className={`rounded-full px-3 py-2 ${selected ? 'bg-stone-900' : 'border border-stone-300 bg-white'}`}
+                  >
+                    <Text className={`text-sm ${selected ? 'text-white' : 'text-stone-800'}`}>
+                      {category.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View className="gap-2">
+            <Text className="text-sm font-medium text-stone-700">Note (optional)</Text>
+            <Controller
+              control={control}
+              name="note"
+              render={({ field: { onChange, value } }) => (
+                <TextInput
+                  className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900"
+                  placeholder="What was this for?"
+                  value={value}
+                  onChangeText={onChange}
+                  accessibilityLabel="Expense note"
+                />
+              )}
+            />
+          </View>
+        </>
+      )}
+
+      <View className="gap-2">
+        <Text className="text-sm font-medium text-stone-700">Date (YYYY-MM-DD)</Text>
+        <Controller
+          control={control}
+          name="date"
+          render={({ field: { onChange, value } }) => (
+            <TextInput
+              className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900"
+              autoCapitalize="none"
+              value={value}
+              onChangeText={onChange}
+            />
+          )}
+        />
+      </View>
+
+      <Pressable
+        onPress={onSubmit}
+        disabled={saving || formState.isSubmitting}
+        accessibilityRole="button"
+        accessibilityLabel={isIncome ? 'Save income' : 'Save expense'}
+        className={`min-h-12 items-center justify-center rounded-2xl py-4 ${
+          isIncome ? 'bg-emerald-800' : 'bg-stone-900 active:bg-stone-800'
+        }`}
+      >
+        <Text className="text-base font-semibold text-white">
+          {saving ? 'Saving…' : isIncome ? 'Save income' : 'Save expense'}
+        </Text>
+      </Pressable>
+    </BottomSheet>
+  );
+}

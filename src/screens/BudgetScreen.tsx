@@ -144,7 +144,7 @@ export function BudgetScreen() {
           Add each paycheck or payment from Home → Add income (same idea as expenses).
         </Text>
         <Pressable
-          onPress={() => navigation.navigate('AddIncome')}
+          onPress={() => navigation.navigate('Add', { tab: 'income' })}
           accessibilityRole="button"
           accessibilityLabel="Add income"
           className="mt-1 min-h-11 items-center justify-center rounded-xl bg-emerald-800 py-3"

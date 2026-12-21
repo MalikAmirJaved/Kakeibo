@@ -103,7 +103,7 @@ export function HomeScreen() {
             subtitle="Salary, gifts, and more"
             icon="trending-up-outline"
             accent="income"
-            onPress={() => navigation.navigate('AddIncome')}
+            onPress={() => navigation.navigate('Add', { tab: 'income' })}
           />
           <HomeTile
             title="Money log"
@@ -130,7 +130,7 @@ export function HomeScreen() {
 
       {needsIncome ? (
         <Pressable
-          onPress={() => navigation.navigate('AddIncome')}
+          onPress={() => navigation.navigate('Add', { tab: 'income' })}
           accessibilityRole="button"
           accessibilityLabel="Add income"
           className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4"
@@ -161,7 +161,7 @@ export function HomeScreen() {
             title="Nothing logged yet"
             message="Add income or tap + for an expense."
             actionLabel="Add income"
-            onAction={() => navigation.navigate('AddIncome')}
+            onAction={() => navigation.navigate('Add', { tab: 'income' })}
           />
         ) : (
           <View className="overflow-hidden rounded-2xl border border-stone-200 bg-white">

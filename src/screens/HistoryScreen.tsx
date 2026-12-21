@@ -44,7 +44,7 @@ export function HistoryScreen() {
           title="Nothing this month"
           message="Add income or an expense, or pick another month."
           actionLabel="Add income"
-          onAction={() => navigation.navigate('AddIncome')}
+          onAction={() => navigation.navigate('Add', { tab: 'income' })}
         />
       ) : (
         transactions.map((item) => {

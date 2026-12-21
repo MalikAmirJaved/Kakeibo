@@ -38,7 +38,7 @@ Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`
 | Screen | Job |
 |--------|-----|
 | Home | Month summary + links; + adds expense; Add income sheet |
-| Add Expense / Add Income | Bottom sheets to log money out / in |
+| Add entry | Bottom sheet with Expense / Income tabs (Expense default; + opens it) |
 | Money log (History) | Income + expenses by month |
 | Budgets | Currency, category limits, backup; income via Add income |
 
