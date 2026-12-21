@@ -26,7 +26,22 @@
     "plugins": [
       "expo-sqlite",
       "expo-sharing",
-      "@react-native-community/datetimepicker"
-    ]
+      "@react-native-community/datetimepicker",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#ffffff",
+          "image": "./assets/splash-logo-name.png",
+          "imageWidth": 220,
+          "resizeMode": "contain"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "85182812-ebff-46de-96a9-9cb7c24c79a1"
+      }
+    },
+    "owner": "malikamirjaved"
   }
 }
