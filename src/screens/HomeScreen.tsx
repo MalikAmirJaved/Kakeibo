@@ -32,14 +32,15 @@ export function HomeScreen() {
     wallets.find((w) => Number(w.is_main) === 1) ??
     wallets.find((w) => w.parent_id == null) ??
     null;
-  // Main = overall: every wallet this month (full list). Other wallets: short preview.
+  // Main = overall (all wallets); other wallets = that wallet only. Home shows last 10.
   const viewingMain =
     mainWallet != null &&
     (selectedWalletId == null || Number(selectedWalletId) === Number(mainWallet.id));
   const scoped = viewingMain
     ? transactions
     : transactions.filter((item) => Number(item.wallet_id) === Number(selectedWalletId));
-  const latest = viewingMain ? scoped : scoped.slice(0, 8);
+  const latest = scoped.slice(0, 10);
+  const hasMore = scoped.length > 10;
 
 
   return (
@@ -239,9 +240,6 @@ export function HomeScreen() {
                       {item.wallet_name ? ` · ${item.wallet_name}` : ''} · {formatEntryWhen(item.date)}
                       {item.note ? ` · ${item.note}` : ''}
                     </Text>
-
-
-
                   </View>
                   <Text
                     className={`text-base font-semibold ${isIncome ? 'text-emerald-700' : 'text-stone-900'}`}
@@ -252,6 +250,18 @@ export function HomeScreen() {
                 </Pressable>
               );
             })}
+            {hasMore ? (
+              <Pressable
+                onPress={() => navigation.navigate('History')}
+                accessibilityRole="button"
+                accessibilityLabel="See all records in money log"
+                className="border-t border-stone-100 px-4 py-3.5 active:bg-stone-50"
+              >
+                <Text className="text-center text-sm text-stone-500">
+                  Showing last 10 records · tap for more
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
         )}
       </View>
