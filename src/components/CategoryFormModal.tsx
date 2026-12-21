@@ -23,9 +23,8 @@ type Props = {
   categories: Category[];
   /** Pre-select parent when opening from a selected category. */
   defaultParentId?: number | null;
-  /** When true, parent must be chosen (used from expense + Custom). */
-  requireParent?: boolean;
   initial?: {
+
     name: string;
     type: CategoryType;
     budget: string;
@@ -41,21 +40,21 @@ type Props = {
 type FieldErrors = {
   name?: string;
   budget?: string;
-  parent?: string;
 };
+
 
 export function CategoryFormModal({
   visible,
   mode,
   categories,
   defaultParentId = null,
-  requireParent = false,
   initial,
   currency,
   onClose,
   onSubmit,
   onDelete,
 }: Props) {
+
   const [name, setName] = useState('');
   const [type, setType] = useState<CategoryType>('needs');
   const [budget, setBudget] = useState('');
@@ -93,10 +92,12 @@ export function CategoryFormModal({
   }, [visible, initial, defaultParentId, categories]);
 
 
-  const pickParent = (id: number | null) => {
+  const pickParent = (id: number) => {
+    if (parentId === id) {
+      setParentId(null);
+      return;
+    }
     setParentId(id);
-    if (errors.parent) setErrors((prev) => ({ ...prev, parent: undefined }));
-    if (id == null) return;
     const parent = categories.find((item) => item.id === id);
     if (parent) setType(parent.type);
   };
@@ -107,11 +108,9 @@ export function CategoryFormModal({
     const nextErrors: FieldErrors = {};
     if (nameResult !== true) nextErrors.name = nameResult;
     if (budgetResult !== true) nextErrors.budget = budgetResult;
-    if (requireParent && parentId == null) {
-      nextErrors.parent = 'Pick a parent category';
-    }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
+
 
     try {
       setSaving(true);
@@ -157,27 +156,11 @@ export function CategoryFormModal({
           </View>
 
           <View className="gap-2">
-            <Text
-              className={`text-sm font-medium ${errors.parent ? 'text-rose-700' : 'text-stone-700'}`}
-            >
-              Parent category{requireParent ? '' : ' (optional)'}
-            </Text>
+            <Text className="text-sm font-medium text-stone-700">Parent category (optional)</Text>
             <Text className="text-xs text-stone-500">
-              Nest under an existing category, or keep top-level.
+              Tap to select. Tap again to clear.
             </Text>
             <View className="flex-row flex-wrap gap-2">
-              {!requireParent ? (
-                <Pressable
-                  onPress={() => pickParent(null)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: parentId == null }}
-                  className={chipClassName(parentId == null, !!errors.parent)}
-                >
-                  <Text className={`text-sm ${parentId == null ? 'text-white' : 'text-stone-800'}`}>
-                    None
-                  </Text>
-                </Pressable>
-              ) : null}
               {parents.map((parent) => {
                 const selected = parent.id === parentId;
                 return (
@@ -186,7 +169,7 @@ export function CategoryFormModal({
                     onPress={() => pickParent(parent.id)}
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
-                    className={chipClassName(selected, !!errors.parent)}
+                    className={chipClassName(selected, false)}
                   >
                     <Text className={`text-sm ${selected ? 'text-white' : 'text-stone-800'}`}>
                       {parent.name}
@@ -195,8 +178,8 @@ export function CategoryFormModal({
                 );
               })}
             </View>
-            <FieldError message={errors.parent} />
           </View>
+
 
           <View className="gap-2">
             <Text className="text-sm font-medium text-stone-700">Type</Text>

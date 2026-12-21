@@ -51,7 +51,7 @@ Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`
 
 ### `categories`
 
-All categories live in SQLite. Defaults are seeded on launch (missing names only). Users can add custom ones from expense category pickers (`+ Custom`) or Budgets. Custom create requires a **parent** category (one level of nesting).
+All categories live in SQLite. Defaults are seeded on launch (missing names only). Users can add custom ones from expense category pickers (`+ Custom`) or Budgets. Parent category is optional (tap again to clear; one level of nesting).
 
 | Field | Type | Notes |
 |-------|------|-------|

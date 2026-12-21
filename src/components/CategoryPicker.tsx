@@ -71,13 +71,13 @@ export function CategoryPicker({
         categories={categories}
         currency={currency}
         defaultParentId={value}
-        requireParent
         onClose={() => setCustomOpen(false)}
         onSubmit={async (values) => {
           const id = await onCreate(values);
           onChange(id);
         }}
       />
+
     </View>
   );
 }
