@@ -28,12 +28,18 @@ export function HomeScreen() {
 
   const left = monthIncome - monthSpent;
   const needsIncome = monthIncome <= 0;
-  const mainWallet = wallets.find((w) => w.is_main === 1);
-  const viewingMain = selectedWalletId == null || selectedWalletId === mainWallet?.id;
-  const latest = (viewingMain
+  const mainWallet =
+    wallets.find((w) => Number(w.is_main) === 1) ??
+    wallets.find((w) => w.parent_id == null) ??
+    null;
+  // Main = overall: every wallet this month (full list). Other wallets: short preview.
+  const viewingMain =
+    mainWallet != null &&
+    (selectedWalletId == null || Number(selectedWalletId) === Number(mainWallet.id));
+  const scoped = viewingMain
     ? transactions
-    : transactions.filter((item) => item.wallet_id === selectedWalletId)
-  ).slice(0, 5);
+    : transactions.filter((item) => Number(item.wallet_id) === Number(selectedWalletId));
+  const latest = viewingMain ? scoped : scoped.slice(0, 8);
 
 
   return (
@@ -71,18 +77,19 @@ export function HomeScreen() {
           <Text className="text-sm font-medium text-stone-700">Wallet</Text>
           <View className="flex-row flex-wrap gap-2">
             {wallets.map((wallet) => {
-              const selected = wallet.id === selectedWalletId;
+              const selected = Number(wallet.id) === Number(selectedWalletId);
+              const isMain = Number(wallet.is_main) === 1;
               return (
                 <Pressable
                   key={wallet.id}
                   onPress={() => void setSelectedWalletId(wallet.id)}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  accessibilityLabel={wallet.name}
+                  accessibilityLabel={isMain ? `${wallet.name}, all wallets` : wallet.name}
                   className={chipClassName(selected, false)}
                 >
                   <Text className={`text-sm ${selected ? 'text-white' : 'text-stone-800'}`}>
-                    {wallet.name}
+                    {isMain ? `${wallet.name} · all` : wallet.name}
                   </Text>
                 </Pressable>
               );
@@ -94,7 +101,7 @@ export function HomeScreen() {
       <View className="overflow-hidden rounded-3xl bg-stone-900">
         <View className="px-5 pb-4 pt-5">
           <Text className="text-xs font-medium uppercase tracking-wide text-stone-400">
-            Balance · Main overall
+            {viewingMain ? 'Balance · all wallets' : `Balance · ${wallets.find((w) => Number(w.id) === Number(selectedWalletId))?.name ?? 'wallet'}`}
           </Text>
 
           {needsIncome ? (
@@ -182,7 +189,9 @@ export function HomeScreen() {
 
       <View className="gap-3">
         <View className="flex-row items-center justify-between">
-          <Text className="text-base font-semibold text-stone-900">Recent activity</Text>
+          <Text className="text-base font-semibold text-stone-900">
+            {viewingMain ? 'Recent activity · all' : 'Recent activity'}
+          </Text>
           {latest.length > 0 ? (
             <Pressable
               onPress={() => navigation.navigate('History')}
