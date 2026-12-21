@@ -1,9 +1,12 @@
+import { useAppStore } from '@/store/useAppStore';
+
 import { ReactNode, useEffect, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -23,7 +26,18 @@ type Props = {
 export function BottomSheet({ title, subtitle, onClose, children, right }: Props) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
+  const refresh = useAppStore((state) => state.refresh);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await refresh();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
@@ -95,9 +109,11 @@ export function BottomSheet({ title, subtitle, onClose, children, right }: Props
             keyboardDismissMode="on-drag"
             nestedScrollEnabled
             showsVerticalScrollIndicator={false}
-            bounces={false}
             style={styles.scroll}
             contentContainerStyle={styles.content}
+            refreshControl={
+              <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />
+            }
           >
             {children}
           </ScrollView>

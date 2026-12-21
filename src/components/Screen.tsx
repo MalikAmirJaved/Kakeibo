@@ -1,7 +1,8 @@
-import { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useAppStore } from '@/store/useAppStore';
 
+import { ReactNode, useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 type Props = {
   title: string;
@@ -10,6 +11,8 @@ type Props = {
   scroll?: boolean;
   right?: ReactNode;
   floatingAction?: ReactNode;
+  /** Pull down to reload data. Default true when scroll is on. */
+  pullToRefresh?: boolean;
 };
 
 export function Screen({
@@ -19,7 +22,20 @@ export function Screen({
   scroll = true,
   right,
   floatingAction,
+  pullToRefresh = true,
 }: Props) {
+  const refresh = useAppStore((state) => state.refresh);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await refresh();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const contentPad = floatingAction
     ? [styles.bodyContent, styles.bodyContentWithFab]
     : styles.bodyContent;
@@ -30,6 +46,11 @@ export function Screen({
       contentContainerStyle={contentPad}
       className="flex-1"
       keyboardShouldPersistTaps="handled"
+      refreshControl={
+        pullToRefresh ? (
+          <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />
+        ) : undefined
+      }
     >
       {children}
     </ScrollView>
@@ -62,7 +83,6 @@ export function Screen({
     </SafeAreaView>
   );
 }
-
 
 const styles = StyleSheet.create({
   root: {
