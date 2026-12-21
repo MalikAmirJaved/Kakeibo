@@ -1,14 +1,16 @@
 import { BottomSheet } from '@/components/BottomSheet';
 import { DateTimePickerField } from '@/components/DateTimePickerField';
+import { FieldError } from '@/components/FieldError';
+import { amountInputClassName, chipClassName, inputClassName } from '@/components/formStyles';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import type { TransactionKind } from '@/types';
-import { isValidDateTime, normalizeDateTime, toDateTime } from '@/utils/dates';
+import { normalizeDateTime, toDateTime } from '@/utils/dates';
+import { validateAmount, validateDateTime } from '@/utils/validation';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
-
 
 const INCOME_SOURCES = ['Salary', 'Freelance', 'Gift', 'Other'];
 
@@ -25,6 +27,7 @@ export function AddEntryScreen({ navigation, route }: Props) {
   const { categories, addExpense, addIncome, settings } = useAppStore();
   const [tab, setTab] = useState<TransactionKind>(initialTab);
   const [categoryId, setCategoryId] = useState<number | null>(categories[0]?.id ?? null);
+  const [categoryError, setCategoryError] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
 
   const { control, handleSubmit, setValue, watch, reset, formState } = useForm<FormValues>({
@@ -33,9 +36,12 @@ export function AddEntryScreen({ navigation, route }: Props) {
       note: initialTab === 'income' ? 'Salary' : '',
       date: toDateTime(),
     },
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
   });
 
   const note = watch('note');
+  const { errors } = formState;
 
   useEffect(() => {
     setTab(route.params?.tab === 'income' ? 'income' : 'expense');
@@ -52,6 +58,7 @@ export function AddEntryScreen({ navigation, route }: Props) {
   const switchTab = (next: TransactionKind) => {
     if (next === tab) return;
     setTab(next);
+    setCategoryError(undefined);
     reset({
       amount: '',
       note: next === 'income' ? 'Salary' : '',
@@ -60,17 +67,14 @@ export function AddEntryScreen({ navigation, route }: Props) {
   };
 
   const onSubmit = handleSubmit(async (values) => {
-    const amount = Number(values.amount);
-    if (!Number.isFinite(amount) || amount <= 0) {
-      Alert.alert('Invalid amount', 'Enter an amount greater than zero.');
+    if (tab === 'expense' && categoryId == null) {
+      setCategoryError('Pick a category');
       return;
     }
-    const date = normalizeDateTime(values.date.trim() || toDateTime());
-    if (!isValidDateTime(date)) {
-      Alert.alert('Invalid date & time', 'Use a format like 2026-12-21 14:30.');
-      return;
-    }
+    setCategoryError(undefined);
 
+    const amount = Number(values.amount);
+    const date = normalizeDateTime(values.date.trim() || toDateTime());
 
     try {
       setSaving(true);
@@ -81,13 +85,9 @@ export function AddEntryScreen({ navigation, route }: Props) {
           date,
         });
       } else {
-        if (categoryId == null) {
-          Alert.alert('Pick a category', 'Choose where this expense belongs.');
-          return;
-        }
         await addExpense({
           amount,
-          categoryId,
+          categoryId: categoryId!,
           note: values.note,
           date,
         });
@@ -98,7 +98,6 @@ export function AddEntryScreen({ navigation, route }: Props) {
     } finally {
       setSaving(false);
     }
-
   });
 
   const isIncome = tab === 'income';
@@ -133,22 +132,28 @@ export function AddEntryScreen({ navigation, route }: Props) {
       </View>
 
       <View className="gap-2">
-        <Text className="text-sm font-medium text-stone-700">Amount</Text>
+        <Text className={`text-sm font-medium ${errors.amount ? 'text-rose-700' : 'text-stone-700'}`}>
+          Amount
+        </Text>
         <Controller
           control={control}
           name="amount"
-          rules={{ required: true }}
-          render={({ field: { onChange, value } }) => (
+          rules={{ validate: validateAmount }}
+          render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
-              className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-lg text-stone-900"
+              className={amountInputClassName(!!errors.amount)}
               keyboardType="decimal-pad"
               placeholder="0"
               value={value}
               onChangeText={onChange}
+              onBlur={onBlur}
+              editable
+              showSoftInputOnFocus
               accessibilityLabel={isIncome ? 'Income amount' : 'Expense amount'}
             />
           )}
         />
+        <FieldError message={errors.amount?.message} />
       </View>
 
       {isIncome ? (
@@ -175,7 +180,7 @@ export function AddEntryScreen({ navigation, route }: Props) {
             name="note"
             render={({ field: { onChange, value } }) => (
               <TextInput
-                className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900"
+                className={inputClassName()}
                 placeholder="e.g. December salary"
                 value={value}
                 onChangeText={onChange}
@@ -187,15 +192,22 @@ export function AddEntryScreen({ navigation, route }: Props) {
       ) : (
         <>
           <View className="gap-2">
-            <Text className="text-sm font-medium text-stone-700">Category</Text>
+            <Text
+              className={`text-sm font-medium ${categoryError ? 'text-rose-700' : 'text-stone-700'}`}
+            >
+              Category
+            </Text>
             <View className="flex-row flex-wrap gap-2">
               {categories.map((category) => {
                 const selected = category.id === categoryId;
                 return (
                   <Pressable
                     key={category.id}
-                    onPress={() => setCategoryId(category.id)}
-                    className={`rounded-full px-3 py-2 ${selected ? 'bg-stone-900' : 'border border-stone-300 bg-white'}`}
+                    onPress={() => {
+                      setCategoryId(category.id);
+                      setCategoryError(undefined);
+                    }}
+                    className={chipClassName(selected, !!categoryError)}
                   >
                     <Text className={`text-sm ${selected ? 'text-white' : 'text-stone-800'}`}>
                       {category.name}
@@ -204,6 +216,7 @@ export function AddEntryScreen({ navigation, route }: Props) {
                 );
               })}
             </View>
+            <FieldError message={categoryError} />
           </View>
 
           <View className="gap-2">
@@ -213,7 +226,7 @@ export function AddEntryScreen({ navigation, route }: Props) {
               name="note"
               render={({ field: { onChange, value } }) => (
                 <TextInput
-                  className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900"
+                  className={inputClassName()}
                   placeholder="What was this for?"
                   value={value}
                   onChangeText={onChange}
@@ -228,11 +241,15 @@ export function AddEntryScreen({ navigation, route }: Props) {
       <Controller
         control={control}
         name="date"
+        rules={{ validate: validateDateTime }}
         render={({ field: { onChange, value } }) => (
-          <DateTimePickerField value={value} onChange={onChange} />
+          <DateTimePickerField
+            value={value}
+            onChange={onChange}
+            error={errors.date?.message}
+          />
         )}
       />
-
 
       <Pressable
         onPress={onSubmit}

@@ -1,3 +1,4 @@
+import { FieldError } from '@/components/FieldError';
 import { formatEntryWhen, parseDate, toDateTime } from '@/utils/dates';
 import DateTimePicker, {
   DateTimePickerAndroid,
@@ -10,7 +11,9 @@ type Props = {
   value: string;
   onChange: (value: string) => void;
   label?: string;
+  error?: string;
 };
+
 
 function toSafeDate(value: string): Date {
   if (!value.trim()) return new Date();
@@ -22,7 +25,9 @@ export function DateTimePickerField({
   value,
   onChange,
   label = 'Date & time',
+  error,
 }: Props) {
+
   const selected = toSafeDate(value);
   const [iosOpen, setIosOpen] = useState(false);
   const [iosMode, setIosMode] = useState<'date' | 'time'>('date');
@@ -86,18 +91,24 @@ export function DateTimePickerField({
 
   return (
     <View className="gap-2">
-      <Text className="text-sm font-medium text-stone-700">{label}</Text>
+      <Text className={`text-sm font-medium ${error ? 'text-rose-700' : 'text-stone-700'}`}>
+        {label}
+      </Text>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`${label}, ${formatEntryWhen(value || toDateTime())}`}
-        className="min-h-12 justify-center rounded-xl border border-stone-300 bg-white px-4 py-3 active:bg-stone-50"
+        className={`min-h-12 justify-center rounded-xl bg-white px-4 py-3 active:bg-stone-50 ${
+          error ? 'border-2 border-rose-500' : 'border border-stone-300'
+        }`}
       >
         <Text className="text-base text-stone-900">
           {formatEntryWhen(value || toDateTime())}
         </Text>
         <Text className="mt-0.5 text-xs text-stone-500">Tap to change date, then time</Text>
       </Pressable>
+      <FieldError message={error} />
+
 
       {Platform.OS === 'ios' && iosOpen ? (
         <View className="overflow-hidden rounded-2xl border border-stone-200 bg-white">

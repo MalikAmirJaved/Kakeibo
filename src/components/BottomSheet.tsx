@@ -22,7 +22,7 @@ export function BottomSheet({ title, subtitle, onClose, children, right }: Props
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={styles.root}>
+    <View style={styles.root} pointerEvents="box-none">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Dismiss"
@@ -32,10 +32,12 @@ export function BottomSheet({ title, subtitle, onClose, children, right }: Props
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.sheetWrap}
+        pointerEvents="box-none"
       >
         <View
           style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}
           className="bg-stone-100"
+          pointerEvents="auto"
         >
           <View className="items-center pb-3 pt-2">
             <View className="h-1 w-10 rounded-full bg-stone-300" />
@@ -60,6 +62,8 @@ export function BottomSheet({ title, subtitle, onClose, children, right }: Props
 
           <ScrollView
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            nestedScrollEnabled
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.content}
           >
@@ -87,12 +91,12 @@ const styles = StyleSheet.create({
   sheet: {
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    overflow: 'hidden',
     maxHeight: '100%',
+    elevation: 8,
   },
   content: {
     gap: 16,
     paddingHorizontal: 16,
-    paddingBottom: 8,
+    paddingBottom: 24,
   },
 });

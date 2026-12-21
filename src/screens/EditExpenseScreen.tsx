@@ -1,14 +1,16 @@
 import { BottomSheet } from '@/components/BottomSheet';
 import { DateTimePickerField } from '@/components/DateTimePickerField';
+import { FieldError } from '@/components/FieldError';
+import { amountInputClassName, chipClassName, inputClassName } from '@/components/formStyles';
 import { getTransactionById } from '@/db/transactions';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
-import { isValidDateTime, normalizeDateTime } from '@/utils/dates';
+import { normalizeDateTime } from '@/utils/dates';
+import { validateAmount, validateDateTime } from '@/utils/validation';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native';
-
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EditExpense'>;
 
@@ -22,13 +24,17 @@ export function EditExpenseScreen({ navigation, route }: Props) {
   const { transactionId } = route.params;
   const { categories, settings, updateExpense, removeExpense } = useAppStore();
   const [categoryId, setCategoryId] = useState<number | null>(null);
+  const [categoryError, setCategoryError] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   const { control, handleSubmit, reset, formState } = useForm<FormValues>({
     defaultValues: { amount: '', note: '', date: '' },
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
   });
 
+  const { errors } = formState;
   const close = () => navigation.goBack();
 
   useEffect(() => {
@@ -62,20 +68,14 @@ export function EditExpenseScreen({ navigation, route }: Props) {
   }, [transactionId, navigation, reset]);
 
   const onSubmit = handleSubmit(async (values) => {
-    const amount = Number(values.amount);
-    if (!Number.isFinite(amount) || amount <= 0) {
-      Alert.alert('Invalid amount', 'Enter an amount greater than zero.');
-      return;
-    }
     if (!categoryId) {
-      Alert.alert('Pick a category', 'Choose where this expense belongs.');
+      setCategoryError('Pick a category');
       return;
     }
+    setCategoryError(undefined);
+
+    const amount = Number(values.amount);
     const date = normalizeDateTime(values.date.trim());
-    if (!isValidDateTime(date)) {
-      Alert.alert('Invalid date & time', 'Use a format like 2026-12-21 14:30.');
-      return;
-    }
 
     try {
       setSaving(true);
@@ -86,7 +86,6 @@ export function EditExpenseScreen({ navigation, route }: Props) {
         note: values.note,
         date,
       });
-
       close();
     } catch (error) {
       Alert.alert('Could not save', error instanceof Error ? error.message : 'Try again.');
@@ -128,32 +127,44 @@ export function EditExpenseScreen({ navigation, route }: Props) {
       onClose={close}
     >
       <View className="gap-2">
-        <Text className="text-sm font-medium text-stone-700">Amount</Text>
+        <Text className={`text-sm font-medium ${errors.amount ? 'text-rose-700' : 'text-stone-700'}`}>
+          Amount
+        </Text>
         <Controller
           control={control}
           name="amount"
-          rules={{ required: true }}
-          render={({ field: { onChange, value } }) => (
+          rules={{ validate: validateAmount }}
+          render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
-              className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-lg text-stone-900"
+              className={amountInputClassName(!!errors.amount)}
               keyboardType="decimal-pad"
               value={value}
               onChangeText={onChange}
+              onBlur={onBlur}
+              editable
+              showSoftInputOnFocus
+              accessibilityLabel="Expense amount"
             />
           )}
         />
+        <FieldError message={errors.amount?.message} />
       </View>
 
       <View className="gap-2">
-        <Text className="text-sm font-medium text-stone-700">Category</Text>
+        <Text className={`text-sm font-medium ${categoryError ? 'text-rose-700' : 'text-stone-700'}`}>
+          Category
+        </Text>
         <View className="flex-row flex-wrap gap-2">
           {categories.map((category) => {
             const selected = category.id === categoryId;
             return (
               <Pressable
                 key={category.id}
-                onPress={() => setCategoryId(category.id)}
-                className={`rounded-full px-3 py-2 ${selected ? 'bg-stone-900' : 'border border-stone-300 bg-white'}`}
+                onPress={() => {
+                  setCategoryId(category.id);
+                  setCategoryError(undefined);
+                }}
+                className={chipClassName(selected, !!categoryError)}
               >
                 <Text className={`text-sm ${selected ? 'text-white' : 'text-stone-800'}`}>
                   {category.name}
@@ -162,27 +173,33 @@ export function EditExpenseScreen({ navigation, route }: Props) {
             );
           })}
         </View>
+        <FieldError message={categoryError} />
       </View>
 
       <Controller
         control={control}
         name="date"
+        rules={{ validate: validateDateTime }}
         render={({ field: { onChange, value } }) => (
-          <DateTimePickerField value={value} onChange={onChange} />
+          <DateTimePickerField
+            value={value}
+            onChange={onChange}
+            error={errors.date?.message}
+          />
         )}
       />
 
       <View className="gap-2">
         <Text className="text-sm font-medium text-stone-700">Note (optional)</Text>
-
         <Controller
           control={control}
           name="note"
           render={({ field: { onChange, value } }) => (
             <TextInput
-              className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900"
+              className={inputClassName()}
               value={value}
               onChangeText={onChange}
+              accessibilityLabel="Expense note"
             />
           )}
         />

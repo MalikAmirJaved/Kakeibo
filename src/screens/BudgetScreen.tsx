@@ -1,4 +1,6 @@
 import { CategoryFormModal } from '@/components/CategoryFormModal';
+import { FieldError } from '@/components/FieldError';
+import { inputClassName } from '@/components/formStyles';
 import { Screen } from '@/components/Screen';
 import { CATEGORY_TYPE_LABELS } from '@/constants/categories';
 import type { RootStackParamList } from '@/navigation/types';
@@ -6,10 +8,12 @@ import { useAppStore } from '@/store/useAppStore';
 import type { Category, CategoryType } from '@/types';
 import { exportBackupFile, importBackupFile } from '@/utils/backupFiles';
 import { formatMoney } from '@/utils/money';
+import { validateCurrencyCode } from '@/utils/validation';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+
 
 type EditorState =
   | { mode: 'closed' }
@@ -31,22 +35,26 @@ export function BudgetScreen() {
   } = useAppStore();
 
   const [currencyText, setCurrencyText] = useState(settings.currency);
+  const [currencyError, setCurrencyError] = useState<string | undefined>();
   const [savingCurrency, setSavingCurrency] = useState(false);
   const [busyBackup, setBusyBackup] = useState(false);
   const [editor, setEditor] = useState<EditorState>({ mode: 'closed' });
 
   useEffect(() => {
     setCurrencyText(settings.currency);
+    setCurrencyError(undefined);
   }, [settings.currency]);
 
   const totalLimit = categories.reduce((sum, item) => sum + item.budget_amount, 0);
 
   const saveCurrencyOnly = async () => {
-    const currency = currencyText.trim().toUpperCase();
-    if (!/^[A-Z]{3}$/.test(currency)) {
-      Alert.alert('Check currency', 'Use a 3-letter code like PKR or USD.');
+    const result = validateCurrencyCode(currencyText);
+    if (result !== true) {
+      setCurrencyError(result);
       return;
     }
+    setCurrencyError(undefined);
+    const currency = currencyText.trim().toUpperCase();
     try {
       setSavingCurrency(true);
       await saveCurrency(currency);
@@ -57,6 +65,7 @@ export function BudgetScreen() {
       setSavingCurrency(false);
     }
   };
+
 
   const onExport = async () => {
     try {
@@ -158,16 +167,27 @@ export function BudgetScreen() {
         <Text className="text-sm leading-5 text-stone-500">
           Choose how money amounts are shown in the app.
         </Text>
+        <Text
+          className={`text-sm font-medium ${currencyError ? 'text-rose-700' : 'text-stone-700'}`}
+        >
+          Currency code
+        </Text>
         <TextInput
-          className="rounded-xl border border-stone-300 px-4 py-3 text-base text-stone-900"
+          className={inputClassName(!!currencyError)}
           autoCapitalize="characters"
           autoCorrect={false}
           maxLength={3}
           value={currencyText}
-          onChangeText={setCurrencyText}
+          onChangeText={(text) => {
+            setCurrencyText(text);
+            if (currencyError) setCurrencyError(undefined);
+          }}
+          editable
+          showSoftInputOnFocus
           accessibilityLabel="Currency"
           placeholder="PKR"
         />
+        <FieldError message={currencyError} />
         <Pressable
           onPress={() => void saveCurrencyOnly()}
           disabled={savingCurrency}

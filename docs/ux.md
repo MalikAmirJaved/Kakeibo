@@ -11,6 +11,7 @@ Target: **simple, clear, user-friendly**.
 - Labels in plain language (“Add expense”, “See expenses”, not jargon)
 - Large enough tap targets
 - Clear feedback after save / delete
+- Required empty fields turn **red** (border + short message) on save — no silent failure
 - Empty states with a next action
 - No clutter: skip extra cards, badges, and dense stats unless needed
 

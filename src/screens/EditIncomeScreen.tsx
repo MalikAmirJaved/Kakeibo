@@ -1,14 +1,16 @@
 import { BottomSheet } from '@/components/BottomSheet';
 import { DateTimePickerField } from '@/components/DateTimePickerField';
+import { FieldError } from '@/components/FieldError';
+import { amountInputClassName, inputClassName } from '@/components/formStyles';
 import { getTransactionById } from '@/db/transactions';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
-import { isValidDateTime, normalizeDateTime } from '@/utils/dates';
+import { normalizeDateTime } from '@/utils/dates';
+import { validateAmount, validateDateTime } from '@/utils/validation';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native';
-
 
 const INCOME_SOURCES = ['Salary', 'Freelance', 'Gift', 'Other'];
 
@@ -28,9 +30,12 @@ export function EditIncomeScreen({ navigation, route }: Props) {
 
   const { control, handleSubmit, reset, setValue, watch, formState } = useForm<FormValues>({
     defaultValues: { amount: '', note: '', date: '' },
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
   });
 
   const note = watch('note');
+  const { errors } = formState;
   const close = () => navigation.goBack();
 
   useEffect(() => {
@@ -64,15 +69,7 @@ export function EditIncomeScreen({ navigation, route }: Props) {
 
   const onSubmit = handleSubmit(async (values) => {
     const amount = Number(values.amount);
-    if (!Number.isFinite(amount) || amount <= 0) {
-      Alert.alert('Invalid amount', 'Enter an amount greater than zero.');
-      return;
-    }
     const date = normalizeDateTime(values.date.trim());
-    if (!isValidDateTime(date)) {
-      Alert.alert('Invalid date & time', 'Use a format like 2026-12-21 14:30.');
-      return;
-    }
 
     try {
       setSaving(true);
@@ -82,7 +79,6 @@ export function EditIncomeScreen({ navigation, route }: Props) {
         note: values.note.trim() || 'Income',
         date,
       });
-
       close();
     } catch (error) {
       Alert.alert('Could not save', error instanceof Error ? error.message : 'Try again.');
@@ -124,20 +120,27 @@ export function EditIncomeScreen({ navigation, route }: Props) {
       onClose={close}
     >
       <View className="gap-2">
-        <Text className="text-sm font-medium text-stone-700">Amount</Text>
+        <Text className={`text-sm font-medium ${errors.amount ? 'text-rose-700' : 'text-stone-700'}`}>
+          Amount
+        </Text>
         <Controller
           control={control}
           name="amount"
-          rules={{ required: true }}
-          render={({ field: { onChange, value } }) => (
+          rules={{ validate: validateAmount }}
+          render={({ field: { onChange, onBlur, value } }) => (
             <TextInput
-              className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-lg text-stone-900"
+              className={amountInputClassName(!!errors.amount)}
               keyboardType="decimal-pad"
               value={value}
               onChangeText={onChange}
+              onBlur={onBlur}
+              editable
+              showSoftInputOnFocus
+              accessibilityLabel="Income amount"
             />
           )}
         />
+        <FieldError message={errors.amount?.message} />
       </View>
 
       <View className="gap-2">
@@ -163,9 +166,10 @@ export function EditIncomeScreen({ navigation, route }: Props) {
           name="note"
           render={({ field: { onChange, value } }) => (
             <TextInput
-              className="rounded-xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900"
+              className={inputClassName()}
               value={value}
               onChangeText={onChange}
+              accessibilityLabel="Income source"
             />
           )}
         />
@@ -174,8 +178,13 @@ export function EditIncomeScreen({ navigation, route }: Props) {
       <Controller
         control={control}
         name="date"
+        rules={{ validate: validateDateTime }}
         render={({ field: { onChange, value } }) => (
-          <DateTimePickerField value={value} onChange={onChange} />
+          <DateTimePickerField
+            value={value}
+            onChange={onChange}
+            error={errors.date?.message}
+          />
         )}
       />
 
