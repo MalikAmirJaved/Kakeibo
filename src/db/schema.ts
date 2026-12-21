@@ -1,5 +1,7 @@
 import { getDb } from '@/db/client';
 
+const MONEY_AS_CENTS_KEY = 'money_as_cents';
+
 export async function migrate(): Promise<void> {
   const db = await getDb();
 
@@ -8,7 +10,7 @@ export async function migrate(): Promise<void> {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       type TEXT NOT NULL,
-      budget_amount REAL NOT NULL DEFAULT 0,
+      budget_amount INTEGER NOT NULL DEFAULT 0,
       color TEXT NOT NULL DEFAULT '#57534e',
       sort_order INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
@@ -16,7 +18,7 @@ export async function migrate(): Promise<void> {
 
     CREATE TABLE IF NOT EXISTS transactions (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
-      amount REAL NOT NULL,
+      amount INTEGER NOT NULL,
       category_id INTEGER,
       note TEXT NOT NULL DEFAULT '',
       date TEXT NOT NULL,
@@ -46,4 +48,48 @@ export async function migrate(): Promise<void> {
   if (!hasParentId) {
     await db.execAsync('ALTER TABLE categories ADD COLUMN parent_id INTEGER');
   }
+
+  await migrateMoneyToCents();
+}
+
+/** One-time: convert major-unit REAL values to integer minor units (×100). */
+async function migrateMoneyToCents(): Promise<void> {
+  const db = await getDb();
+  const flag = await db.getFirstAsync<{ value: string }>(
+    'SELECT value FROM settings WHERE key = ?',
+    MONEY_AS_CENTS_KEY,
+  );
+  if (flag?.value === '1') return;
+
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      'UPDATE transactions SET amount = CAST(ROUND(amount * 100) AS INTEGER)',
+    );
+    await db.runAsync(
+      'UPDATE categories SET budget_amount = CAST(ROUND(budget_amount * 100) AS INTEGER)',
+    );
+
+    const income = await db.getFirstAsync<{ value: string }>(
+      'SELECT value FROM settings WHERE key = ?',
+      'monthly_income',
+    );
+    if (income?.value != null) {
+      const major = Number(income.value);
+      if (Number.isFinite(major)) {
+        await db.runAsync(
+          `INSERT INTO settings (key, value) VALUES (?, ?)
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+          'monthly_income',
+          String(Math.round(major * 100)),
+        );
+      }
+    }
+
+    await db.runAsync(
+      `INSERT INTO settings (key, value) VALUES (?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      MONEY_AS_CENTS_KEY,
+      '1',
+    );
+  });
 }

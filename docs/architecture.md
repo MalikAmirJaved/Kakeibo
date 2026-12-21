@@ -58,7 +58,7 @@ All categories live in SQLite. Defaults are seeded on launch (missing names only
 | id | integer PK | |
 | name | text | |
 | type | text | needs / wants / culture / unexpected |
-| budget_amount | real | Monthly limit |
+| budget_amount | integer | Monthly limit in **cents** (×100); UI converts |
 | color | text | Optional UI |
 | sort_order | integer | |
 | created_at | text | ISO |
@@ -69,7 +69,7 @@ All categories live in SQLite. Defaults are seeded on launch (missing names only
 | Field | Type | Notes |
 |-------|------|-------|
 | id | integer PK | |
-| amount | real | Always positive |
+| amount | integer | Always positive **cents** (×100); UI converts |
 | kind | text | `expense` or `income` |
 | category_id | integer FK | Nullable; used for expenses |
 | note | text | Optional (income source / expense note) |

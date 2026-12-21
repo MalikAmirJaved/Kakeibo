@@ -1,9 +1,10 @@
 import { getDb } from '@/db/client';
 import type { Category, CategoryType, Transaction, TransactionKind } from '@/types';
-
+import { toCents } from '@/utils/money';
 
 export type BackupPayload = {
-  version: 1;
+  /** 1 = major units; 2 = integer cents in DB/export */
+  version: 1 | 2;
   exportedAt: string;
   settings: Record<string, string>;
   categories: Category[];
@@ -21,7 +22,7 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
   ]);
 
   return {
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     settings: Object.fromEntries(settingsRows.map((row) => [row.key, row.value])),
     categories,
@@ -42,7 +43,7 @@ export function parseBackupPayload(raw: string): BackupPayload {
   }
 
   const payload = data as Partial<BackupPayload>;
-  if (payload.version !== 1) {
+  if (payload.version !== 1 && payload.version !== 2) {
     throw new Error('Unsupported backup version.');
   }
   if (!payload.settings || typeof payload.settings !== 'object') {
@@ -52,23 +53,25 @@ export function parseBackupPayload(raw: string): BackupPayload {
     throw new Error('Backup is missing categories or transactions.');
   }
 
+  const asCents = payload.version === 2;
+
   const categories: Category[] = [];
   for (const category of payload.categories) {
     if (!category || typeof category.name !== 'string' || !CATEGORY_TYPES.has(category.type)) {
       throw new Error('Backup has an invalid category.');
     }
+    const majorOrCents = Number(category.budget_amount) || 0;
     categories.push({
       id: Number(category.id),
       name: category.name,
       type: category.type,
-      budget_amount: Number(category.budget_amount) || 0,
+      budget_amount: asCents ? majorOrCents : toCents(majorOrCents),
       color: category.color || '#57534e',
       sort_order: category.sort_order ?? 0,
       created_at: category.created_at || new Date().toISOString(),
       parent_id: category.parent_id ?? null,
     });
   }
-
 
   const transactions: Transaction[] = [];
   for (const tx of payload.transactions) {
@@ -78,7 +81,7 @@ export function parseBackupPayload(raw: string): BackupPayload {
     const kind: TransactionKind = tx.kind === 'income' ? 'income' : 'expense';
     transactions.push({
       id: Number(tx.id),
-      amount: tx.amount,
+      amount: asCents ? tx.amount : toCents(tx.amount),
       category_id: tx.category_id ?? null,
       note: tx.note ?? '',
       date: tx.date,
@@ -87,15 +90,21 @@ export function parseBackupPayload(raw: string): BackupPayload {
     });
   }
 
+  const settings = { ...(payload.settings as Record<string, string>) };
+  if (!asCents && settings.monthly_income != null) {
+    const major = Number(settings.monthly_income);
+    if (Number.isFinite(major)) settings.monthly_income = String(toCents(major));
+  }
+  settings.money_as_cents = '1';
+
   return {
-    version: 1,
+    version: 2,
     exportedAt: typeof payload.exportedAt === 'string' ? payload.exportedAt : new Date().toISOString(),
-    settings: payload.settings as Record<string, string>,
+    settings,
     categories,
     transactions,
   };
 }
-
 
 /** Replaces all local data with the backup. Offline only. */
 export async function restoreBackupPayload(payload: BackupPayload): Promise<void> {
@@ -132,7 +141,6 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
       );
     }
 
-
     for (const tx of payload.transactions) {
       await db.runAsync(
         `INSERT INTO transactions (id, amount, category_id, note, date, created_at, kind)
@@ -146,6 +154,5 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
         tx.kind === 'income' ? 'income' : 'expense',
       );
     }
-
   });
 }

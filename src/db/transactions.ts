@@ -1,6 +1,7 @@
 import { getDb } from '@/db/client';
 import type { Transaction, TransactionKind, TransactionWithCategory } from '@/types';
 import { monthRange } from '@/utils/dates';
+import { fromCents, toCents } from '@/utils/money';
 
 const SELECT_WITH_CATEGORY = `
   SELECT t.*,
@@ -16,7 +17,11 @@ function normalizeKind(kind: string | null | undefined): TransactionKind {
 }
 
 function mapRow(row: TransactionWithCategory): TransactionWithCategory {
-  return { ...row, kind: normalizeKind(row.kind) };
+  return {
+    ...row,
+    kind: normalizeKind(row.kind),
+    amount: fromCents(row.amount),
+  };
 }
 
 export async function listTransactionsForMonth(month: Date): Promise<TransactionWithCategory[]> {
@@ -43,7 +48,7 @@ export async function createTransaction(input: {
   await db.runAsync(
     `INSERT INTO transactions (amount, category_id, note, date, created_at, kind)
      VALUES (?, ?, ?, ?, ?, ?)`,
-    input.amount,
+    toCents(input.amount),
     input.categoryId,
     input.note.trim(),
     input.date,
@@ -61,12 +66,13 @@ export async function updateTransaction(input: {
   kind?: TransactionKind;
 }): Promise<void> {
   const db = await getDb();
+  const amount = toCents(input.amount);
   if (input.kind) {
     await db.runAsync(
       `UPDATE transactions
        SET amount = ?, category_id = ?, note = ?, date = ?, kind = ?
        WHERE id = ?`,
-      input.amount,
+      amount,
       input.categoryId,
       input.note.trim(),
       input.date,
@@ -80,7 +86,7 @@ export async function updateTransaction(input: {
     `UPDATE transactions
      SET amount = ?, category_id = ?, note = ?, date = ?
      WHERE id = ?`,
-    input.amount,
+    amount,
     input.categoryId,
     input.note.trim(),
     input.date,
@@ -117,7 +123,7 @@ export async function getMonthSpentByCategory(month: Date): Promise<Record<numbe
 
   const map: Record<number, number> = {};
   for (const row of rows) {
-    if (row.category_id != null) map[row.category_id] = row.total;
+    if (row.category_id != null) map[row.category_id] = fromCents(row.total ?? 0);
   }
   return map;
 }
@@ -132,7 +138,7 @@ export async function getMonthTotalSpent(month: Date): Promise<number> {
     start,
     end,
   );
-  return row?.total ?? 0;
+  return fromCents(row?.total ?? 0);
 }
 
 export async function getMonthTotalIncome(month: Date): Promise<number> {
@@ -145,7 +151,7 @@ export async function getMonthTotalIncome(month: Date): Promise<number> {
     start,
     end,
   );
-  return row?.total ?? 0;
+  return fromCents(row?.total ?? 0);
 }
 
 export type { Transaction };

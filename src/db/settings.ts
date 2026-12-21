@@ -1,5 +1,6 @@
 import { getDb } from '@/db/client';
 import type { AppSettings } from '@/types';
+import { fromCents, toCents } from '@/utils/money';
 
 export async function getSettings(): Promise<AppSettings> {
   const db = await getDb();
@@ -8,7 +9,7 @@ export async function getSettings(): Promise<AppSettings> {
 
   return {
     currency: map.currency ?? 'PKR',
-    monthlyIncome: Number(map.monthly_income ?? '0') || 0,
+    monthlyIncome: fromCents(Number(map.monthly_income ?? '0') || 0),
   };
 }
 
@@ -23,10 +24,9 @@ export async function setSetting(key: string, value: string): Promise<void> {
 }
 
 export async function setMonthlyIncome(amount: number): Promise<void> {
-  await setSetting('monthly_income', String(amount));
+  await setSetting('monthly_income', String(toCents(amount)));
 }
 
 export async function setCurrency(currency: string): Promise<void> {
   await setSetting('currency', currency.trim().toUpperCase() || 'PKR');
 }
-

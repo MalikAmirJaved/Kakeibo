@@ -1,5 +1,6 @@
 import { DEFAULT_CATEGORIES } from '@/constants/categories';
 import { getDb } from '@/db/client';
+import { toCents } from '@/utils/money';
 
 /** Ensure default categories and settings exist in SQLite (insert missing only). */
 export async function seedIfEmpty(): Promise<void> {
@@ -15,7 +16,7 @@ export async function seedIfEmpty(): Promise<void> {
        VALUES (?, ?, ?, ?, ?, ?)`,
       category.name,
       category.type,
-      category.budget_amount,
+      toCents(category.budget_amount),
       category.color,
       category.sort_order,
       now,
@@ -23,8 +24,9 @@ export async function seedIfEmpty(): Promise<void> {
   }
 
   await db.runAsync(
-    `INSERT OR IGNORE INTO settings (key, value) VALUES ('currency', ?), ('monthly_income', ?)`,
+    `INSERT OR IGNORE INTO settings (key, value) VALUES ('currency', ?), ('monthly_income', ?), ('money_as_cents', ?)`,
     'PKR',
-    '80000',
+    String(toCents(80000)),
+    '1',
   );
 }

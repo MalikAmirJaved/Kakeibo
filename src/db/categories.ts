@@ -1,5 +1,7 @@
 import { getDb } from '@/db/client';
 import type { Category, CategoryType } from '@/types';
+import { fromCents, toCents } from '@/utils/money';
+
 
 const TYPE_COLORS: Record<CategoryType, string> = {
   needs: '#166534',
@@ -55,9 +57,11 @@ export async function listCategories(): Promise<Category[]> {
     rows.map((row) => ({
       ...row,
       parent_id: row.parent_id ?? null,
+      budget_amount: fromCents(row.budget_amount),
     })),
   );
 }
+
 
 async function resolveType(
   db: Awaited<ReturnType<typeof getDb>>,
@@ -99,12 +103,13 @@ export async function createCategory(input: {
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
     name,
     type,
-    input.budgetAmount,
+    toCents(input.budgetAmount),
     TYPE_COLORS[type],
     sortOrder,
     new Date().toISOString(),
     parentId,
   );
+
 
   return Number(result.lastInsertRowId);
 }
@@ -149,11 +154,12 @@ export async function updateCategory(input: {
      WHERE id = ?`,
     name,
     type,
-    input.budgetAmount,
+    toCents(input.budgetAmount),
     TYPE_COLORS[type],
     parentId,
     input.id,
   );
+
 
   // Keep children aligned with this category's type when it is a parent.
   await db.runAsync('UPDATE categories SET type = ?, color = ? WHERE parent_id = ?', type, TYPE_COLORS[type], input.id);
@@ -161,8 +167,13 @@ export async function updateCategory(input: {
 
 export async function updateCategoryBudget(id: number, budgetAmount: number): Promise<void> {
   const db = await getDb();
-  await db.runAsync('UPDATE categories SET budget_amount = ? WHERE id = ?', budgetAmount, id);
+  await db.runAsync(
+    'UPDATE categories SET budget_amount = ? WHERE id = ?',
+    toCents(budgetAmount),
+    id,
+  );
 }
+
 
 export async function deleteCategory(id: number): Promise<void> {
   const db = await getDb();
