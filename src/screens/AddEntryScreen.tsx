@@ -56,7 +56,7 @@ export function AddEntryScreen({ navigation, route }: Props) {
     return () => clearTimeout(timer);
   }, []);
 
-  const { control, handleSubmit, setValue, watch, reset, formState } = useForm<FormValues>({
+  const { control, handleSubmit, setValue, watch, getValues, formState } = useForm<FormValues>({
     defaultValues: {
       amount: '',
       source: initialTab === 'income' ? defaultSource : '',
@@ -69,6 +69,7 @@ export function AddEntryScreen({ navigation, route }: Props) {
 
   const source = watch('source');
   const { errors } = formState;
+
 
 
   useEffect(() => {
@@ -95,16 +96,13 @@ export function AddEntryScreen({ navigation, route }: Props) {
     if (next === tab) return;
     setTab(next);
     setCategoryError(undefined);
-    setWalletError(undefined);
     setSourceError(undefined);
-    reset({
-      amount: '',
-      source: next === 'income' ? defaultSource : '',
-      note: '',
-      date: toDateTime(),
-    });
-    setTimeout(() => amountRef.current?.focus(), 50);
+    // Keep amount, wallet, note, date. Only ensure income has a where-from default.
+    if (next === 'income' && !getValues('source').trim()) {
+      setValue('source', defaultSource);
+    }
   };
+
 
   const onSubmit = handleSubmit(async (values) => {
     if (walletId == null) {
@@ -225,101 +223,79 @@ export function AddEntryScreen({ navigation, route }: Props) {
       />
 
       {isIncome ? (
-        <>
-          <View className="gap-2">
-            <Text
-              className={`text-sm font-medium ${sourceError ? 'text-rose-700' : 'text-stone-700'}`}
-            >
-              Where from?
-            </Text>
-            <View className="flex-row flex-wrap gap-2">
-              {incomeSources.map((item) => {
-                const selected = source.trim().toLowerCase() === item.name.toLowerCase();
-                return (
-                  <Pressable
-                    key={item.id}
-                    onPress={() => {
-                      setValue('source', item.name);
-                      setSourceError(undefined);
-                    }}
-                    className={`rounded-full px-3 py-2 ${selected ? 'bg-emerald-800' : 'border border-stone-300 bg-white'}`}
-                  >
-                    <Text className={`text-sm ${selected ? 'text-white' : 'text-stone-800'}`}>
-                      {item.name}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <Controller
-              control={control}
-              name="source"
-              render={({ field: { onChange, value } }) => (
-                <TextInput
-                  className={inputClassName(!!sourceError)}
-                  placeholder="Or type a new source"
-                  value={value}
-                  onChangeText={(text) => {
-                    onChange(text);
-                    if (sourceError) setSourceError(undefined);
+        <View className="gap-2">
+          <Text
+            className={`text-sm font-medium ${sourceError ? 'text-rose-700' : 'text-stone-700'}`}
+          >
+            Where from?
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {incomeSources.map((item) => {
+              const selected = source.trim().toLowerCase() === item.name.toLowerCase();
+              return (
+                <Pressable
+                  key={item.id}
+                  onPress={() => {
+                    setValue('source', item.name);
+                    setSourceError(undefined);
                   }}
-                  accessibilityLabel="Income source"
-                />
-              )}
-            />
-            <FieldError message={sourceError} />
+                  className={`rounded-full px-3 py-2 ${selected ? 'bg-emerald-800' : 'border border-stone-300 bg-white'}`}
+                >
+                  <Text className={`text-sm ${selected ? 'text-white' : 'text-stone-800'}`}>
+                    {item.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
-
-          <View className="gap-2">
-            <Text className="text-sm font-medium text-stone-700">Note (optional)</Text>
-            <Controller
-              control={control}
-              name="note"
-              render={({ field: { onChange, value } }) => (
-                <TextInput
-                  className={inputClassName()}
-                  placeholder="e.g. December paycheck"
-                  value={value}
-                  onChangeText={onChange}
-                  accessibilityLabel="Income note"
-                />
-              )}
-            />
-          </View>
-        </>
-      ) : (
-        <>
-          <CategoryPicker
-            categories={categories}
-            value={categoryId}
-            error={categoryError}
-            currency={settings.currency}
-            onChange={(id) => {
-              setCategoryId(id);
-              setCategoryError(undefined);
-            }}
-            onCreate={addCategory}
+          <Controller
+            control={control}
+            name="source"
+            render={({ field: { onChange, value } }) => (
+              <TextInput
+                className={inputClassName(!!sourceError)}
+                placeholder="Or type a new source"
+                value={value}
+                onChangeText={(text) => {
+                  onChange(text);
+                  if (sourceError) setSourceError(undefined);
+                }}
+                accessibilityLabel="Income source"
+              />
+            )}
           />
-
-          <View className="gap-2">
-            <Text className="text-sm font-medium text-stone-700">Note (optional)</Text>
-            <Controller
-              control={control}
-              name="note"
-              render={({ field: { onChange, value } }) => (
-                <TextInput
-                  className={inputClassName()}
-                  placeholder="What was this for?"
-                  value={value}
-                  onChangeText={onChange}
-                  accessibilityLabel="Expense note"
-                />
-              )}
-            />
-          </View>
-        </>
+          <FieldError message={sourceError} />
+        </View>
+      ) : (
+        <CategoryPicker
+          categories={categories}
+          value={categoryId}
+          error={categoryError}
+          currency={settings.currency}
+          onChange={(id) => {
+            setCategoryId(id);
+            setCategoryError(undefined);
+          }}
+          onCreate={addCategory}
+        />
       )}
 
+      <View className="gap-2">
+        <Text className="text-sm font-medium text-stone-700">Note (optional)</Text>
+        <Controller
+          control={control}
+          name="note"
+          render={({ field: { onChange, value } }) => (
+            <TextInput
+              className={inputClassName()}
+              placeholder={isIncome ? 'e.g. December paycheck' : 'What was this for?'}
+              value={value}
+              onChangeText={onChange}
+              accessibilityLabel={isIncome ? 'Income note' : 'Expense note'}
+            />
+          )}
+        />
+      </View>
 
       <Controller
         control={control}
@@ -333,6 +309,7 @@ export function AddEntryScreen({ navigation, route }: Props) {
           />
         )}
       />
+
 
       <Pressable
         onPress={onSubmit}
