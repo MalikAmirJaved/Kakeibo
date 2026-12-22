@@ -9,7 +9,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { normalizeDateTime } from '@/utils/dates';
 import { sanitizeMoneyInput } from '@/utils/money';
 import { validateAmount, validateDateTime } from '@/utils/validation';
-import { extraWallets } from '@/utils/wallets';
+import { extraWallets, nextOtherWalletId } from '@/utils/wallets';
 
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
@@ -179,8 +179,8 @@ export function EditTransferScreen({ navigation, route }: Props) {
           setFromWalletId(id);
           setFromError(undefined);
           if (toWalletId === id) {
-            const nextTo = transferWallets.find((wallet) => wallet.id !== id);
-            setToWalletId(nextTo?.id ?? null);
+            setToWalletId(nextOtherWalletId(transferWallets, toWalletId, id));
+            setToError(undefined);
           }
         }}
       />
@@ -193,6 +193,10 @@ export function EditTransferScreen({ navigation, route }: Props) {
         onChange={(id) => {
           setToWalletId(id);
           setToError(undefined);
+          if (fromWalletId === id) {
+            setFromWalletId(nextOtherWalletId(transferWallets, fromWalletId, id));
+            setFromError(undefined);
+          }
         }}
       />
 

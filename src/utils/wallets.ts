@@ -5,6 +5,21 @@ export function extraWallets(wallets: Wallet[]): Wallet[] {
   return wallets.filter((wallet) => Number(wallet.is_main) !== 1);
 }
 
+/** Next wallet in list order, wrapping around, skipping `excludeId`. */
+export function nextOtherWalletId(
+  wallets: Wallet[],
+  currentId: number | null,
+  excludeId: number,
+): number | null {
+  if (wallets.length === 0) return null;
+  const start = currentId == null ? -1 : wallets.findIndex((wallet) => wallet.id === currentId);
+  for (let step = 1; step <= wallets.length; step += 1) {
+    const wallet = wallets[(start + step + wallets.length) % wallets.length];
+    if (wallet && wallet.id !== excludeId) return wallet.id;
+  }
+  return null;
+}
+
 /** Extra wallets for logging; keep Main only when editing an older Main entry. */
 export function walletsForEntry(wallets: Wallet[], currentWalletId?: number | null): Wallet[] {
   const extras = extraWallets(wallets);
