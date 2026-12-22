@@ -4,6 +4,7 @@ import { inputClassName } from '@/components/formStyles';
 import { Screen } from '@/components/Screen';
 import { WalletFormModal } from '@/components/WalletFormModal';
 import { CATEGORY_TYPE_LABELS } from '@/constants/categories';
+import { getWalletBalance } from '@/db/wallets';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import type { Category, CategoryType, Wallet } from '@/types';
@@ -125,23 +126,46 @@ export function BudgetScreen() {
   const closeWalletEditor = () => setWalletEditor({ mode: 'closed' });
 
   const confirmDeleteWallet = (wallet: Wallet) => {
-    Alert.alert(
-      'Delete wallet?',
-      `"${wallet.name}" will be removed. Its entries move to Main.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            void (async () => {
-              await removeWallet(wallet.id);
-              closeWalletEditor();
-            })();
+    void (async () => {
+      try {
+        const balance = await getWalletBalance(wallet.id);
+        if (balance !== 0) {
+          Alert.alert(
+            'Cannot delete wallet',
+            `Clear "${wallet.name}" balance to zero first.`,
+          );
+          return;
+        }
+      } catch (error) {
+        Alert.alert('Could not delete', error instanceof Error ? error.message : 'Try again.');
+        return;
+      }
+
+      Alert.alert(
+        'Delete wallet?',
+        `"${wallet.name}" will be removed. Its entries move to Main.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Delete',
+            style: 'destructive',
+            onPress: () => {
+              void (async () => {
+                try {
+                  await removeWallet(wallet.id);
+                  closeWalletEditor();
+                } catch (error) {
+                  Alert.alert(
+                    'Cannot delete wallet',
+                    error instanceof Error ? error.message : 'Try again.',
+                  );
+                }
+              })();
+            },
           },
-        },
-      ],
-    );
+        ],
+      );
+    })();
   };
 
   const confirmDelete = (category: Category) => {

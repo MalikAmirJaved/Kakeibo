@@ -47,7 +47,7 @@ Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`
 
 ### `wallets`
 
-Seeded **Main** wallet (`is_main = 1`) is overall truth for Home/Review totals (sum of all wallets). Extra wallets always have `parent_id = Main`. Main name cannot be renamed or deleted. The app asks for an extra wallet on first launch and keeps that sheet open until one exists. The last extra wallet cannot be deleted. New expenses and income use extra wallets only. Each transaction has `wallet_id`.
+Seeded **Main** wallet (`is_main = 1`) is overall truth for Home/Review totals (sum of all wallets). Extra wallets always have `parent_id = Main`. Main name cannot be renamed or deleted. The app asks for an extra wallet on first launch and keeps that sheet open until one exists. The last extra wallet cannot be deleted. An extra wallet can be deleted only when its all-time balance is zero. New expenses and income use extra wallets only. Each transaction has `wallet_id`.
 
 | Field | Type | Notes |
 |-------|------|-------|

@@ -36,6 +36,7 @@ Classic category groups: **Needs**, **Wants**, **Culture**, **Unexpected**.
 - Custom categories (add / edit / delete)
 - Wallets: default Main (overall truth); extra wallets linked to Main
 - At least one extra wallet is required before logging; the last extra wallet cannot be deleted
+- An extra wallet can be deleted only after its balance is zero
 - Expense and income go to extra wallets (Main is overall, not a logging wallet)
 - Transfer money between extra wallets (Main is not a transfer from/to option)
 - Home balance follows the selected wallet; Main shows all wallets

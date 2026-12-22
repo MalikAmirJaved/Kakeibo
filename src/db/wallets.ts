@@ -1,5 +1,6 @@
 import { getDb } from '@/db/client';
 import type { Wallet } from '@/types';
+import { fromCents } from '@/utils/money';
 
 export const MAIN_WALLET_NAME = 'Main';
 
@@ -80,11 +81,39 @@ export async function renameWallet(id: number, name: string): Promise<void> {
   await db.runAsync('UPDATE wallets SET name = ? WHERE id = ?', trimmed, id);
 }
 
+/** All-time wallet balance in major units: income − spent + transfers in − transfers out. */
+export async function getWalletBalance(id: number): Promise<number> {
+  return fromCents(await getWalletBalanceCents(id));
+}
+
+async function getWalletBalanceCents(id: number): Promise<number> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ balance: number | null }>(
+    `SELECT
+       COALESCE(SUM(CASE WHEN kind = 'income' AND wallet_id = ? THEN amount ELSE 0 END), 0)
+       - COALESCE(SUM(CASE WHEN kind = 'expense' AND wallet_id = ? THEN amount ELSE 0 END), 0)
+       + COALESCE(SUM(CASE WHEN kind = 'transfer' AND to_wallet_id = ? THEN amount ELSE 0 END), 0)
+       - COALESCE(SUM(CASE WHEN kind = 'transfer' AND wallet_id = ? THEN amount ELSE 0 END), 0)
+       AS balance
+     FROM transactions`,
+    id,
+    id,
+    id,
+    id,
+  );
+  return Number(row?.balance ?? 0);
+}
+
 export async function deleteWallet(id: number): Promise<void> {
   const db = await getDb();
   const wallet = await db.getFirstAsync<Wallet>('SELECT * FROM wallets WHERE id = ?', id);
   if (!wallet) throw new Error('Wallet not found');
   if (wallet.is_main === 1) throw new Error('Main wallet cannot be deleted');
+
+  const balanceCents = await getWalletBalanceCents(id);
+  if (balanceCents !== 0) {
+    throw new Error('Clear this wallet balance to zero first');
+  }
 
   const extraCount = await db.getFirstAsync<{ n: number }>(
     'SELECT COUNT(*) as n FROM wallets WHERE is_main = 0',
