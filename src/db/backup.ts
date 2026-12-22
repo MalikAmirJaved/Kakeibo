@@ -10,8 +10,8 @@ import type {
 import { toCents } from '@/utils/money';
 
 export type BackupPayload = {
-  /** 1 = major; 2 = cents; 3 = +wallets; 4 = +income_sources */
-  version: 1 | 2 | 3 | 4;
+  /** 1 = major; 2 = cents; 3 = +wallets; 4 = +income_sources; 5 = +transfers */
+  version: 1 | 2 | 3 | 4 | 5;
   exportedAt: string;
   settings: Record<string, string>;
   wallets: Wallet[];
@@ -33,7 +33,7 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
   ]);
 
   return {
-    version: 4,
+    version: 5,
     exportedAt: new Date().toISOString(),
     settings: Object.fromEntries(settingsRows.map((row) => [row.key, row.value])),
     wallets,
@@ -60,7 +60,8 @@ export function parseBackupPayload(raw: string): BackupPayload {
     payload.version !== 1 &&
     payload.version !== 2 &&
     payload.version !== 3 &&
-    payload.version !== 4
+    payload.version !== 4 &&
+    payload.version !== 5
   ) {
     throw new Error('Unsupported backup version.');
   }
@@ -129,13 +130,17 @@ export function parseBackupPayload(raw: string): BackupPayload {
     if (!tx || typeof tx.amount !== 'number' || typeof tx.date !== 'string') {
       throw new Error('Backup has an invalid transaction.');
     }
-    const kind: TransactionKind = tx.kind === 'income' ? 'income' : 'expense';
+    const kind: TransactionKind =
+      tx.kind === 'income' ? 'income' : tx.kind === 'transfer' ? 'transfer' : 'expense';
     let incomeSource = tx.income_source ?? '';
     let note = tx.note ?? '';
     // Legacy: income note was the source
     if (kind === 'income' && !incomeSource && note) {
       incomeSource = note;
       note = '';
+    }
+    if (kind === 'transfer' && (tx.to_wallet_id == null || Number(tx.to_wallet_id) <= 0)) {
+      throw new Error('Backup has a transfer with no destination wallet.');
     }
     transactions.push({
       id: Number(tx.id),
@@ -146,7 +151,8 @@ export function parseBackupPayload(raw: string): BackupPayload {
       created_at: tx.created_at || new Date().toISOString(),
       kind,
       wallet_id: tx.wallet_id != null ? Number(tx.wallet_id) : 0,
-      income_source: incomeSource,
+      to_wallet_id: kind === 'transfer' ? Number(tx.to_wallet_id) : null,
+      income_source: kind === 'income' ? incomeSource : '',
     });
   }
 
@@ -158,7 +164,7 @@ export function parseBackupPayload(raw: string): BackupPayload {
   settings.money_as_cents = '1';
 
   return {
-    version: 4,
+    version: 5,
     exportedAt: typeof payload.exportedAt === 'string' ? payload.exportedAt : new Date().toISOString(),
     settings,
     wallets,
@@ -253,17 +259,18 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
 
     for (const tx of payload.transactions) {
       await db.runAsync(
-        `INSERT INTO transactions (id, amount, category_id, note, date, created_at, kind, wallet_id, income_source)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO transactions (id, amount, category_id, note, date, created_at, kind, wallet_id, to_wallet_id, income_source)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         tx.id,
         tx.amount,
         tx.category_id,
         tx.note ?? '',
         tx.date,
         tx.created_at || new Date().toISOString(),
-        tx.kind === 'income' ? 'income' : 'expense',
+        tx.kind === 'income' ? 'income' : tx.kind === 'transfer' ? 'transfer' : 'expense',
         tx.wallet_id && tx.wallet_id > 0 ? tx.wallet_id : mainId,
-        tx.income_source ?? '',
+        tx.kind === 'transfer' && tx.to_wallet_id && tx.to_wallet_id > 0 ? tx.to_wallet_id : null,
+        tx.kind === 'income' ? tx.income_source ?? '' : '',
       );
     }
   });

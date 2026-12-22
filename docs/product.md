@@ -35,6 +35,7 @@ Classic category groups: **Needs**, **Wants**, **Culture**, **Unexpected**.
 - Simple monthly review summary (+ spend bars)
 - Custom categories (add / edit / delete)
 - Wallets: default Main (overall truth); extra wallets linked to Main
+- Transfer money between extra wallets (Main is not a transfer from/to option)
 - Local JSON export / import (device only)
 
 

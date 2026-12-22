@@ -2,6 +2,7 @@ import { AddEntryScreen } from '@/screens/AddEntryScreen';
 import { BudgetScreen } from '@/screens/BudgetScreen';
 import { EditExpenseScreen } from '@/screens/EditExpenseScreen';
 import { EditIncomeScreen } from '@/screens/EditIncomeScreen';
+import { EditTransferScreen } from '@/screens/EditTransferScreen';
 import { HistoryScreen } from '@/screens/HistoryScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
 import { ReviewScreen } from '@/screens/ReviewScreen';
@@ -26,6 +27,7 @@ export function RootNavigator() {
       <Stack.Screen name="Add" component={AddEntryScreen} options={sheetOptions} />
       <Stack.Screen name="EditExpense" component={EditExpenseScreen} options={sheetOptions} />
       <Stack.Screen name="EditIncome" component={EditIncomeScreen} options={sheetOptions} />
+      <Stack.Screen name="EditTransfer" component={EditTransferScreen} options={sheetOptions} />
     </Stack.Navigator>
   );
 }

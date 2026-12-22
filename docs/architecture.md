@@ -30,7 +30,7 @@ src/
 
 App entry: `index.ts` → `src/App.tsx`. Keep UI under `src/` so Uniwind (`src/global.css`) can scan `className`s. Files outside `src/` need `@source` in `global.css`.
 
-Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`, `Budget`, and `Review` push (system/gesture back). `Add` and `EditExpense` open as **bottom sheets** (transparent modal + rounded sheet, tap dimmed area to dismiss).
+Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`, `Budget`, and `Review` push (system/gesture back). `Add`, `EditExpense`, `EditIncome`, and `EditTransfer` open as **bottom sheets** (transparent modal + rounded sheet, tap dimmed area to dismiss).
 
 
 ## Screens (v1)
@@ -38,7 +38,7 @@ Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`
 | Screen | Job |
 |--------|-----|
 | Home | Month summary + links; + adds expense; Add income sheet |
-| Add entry | Bottom sheet with Expense / Income tabs (Expense default; + opens it) |
+| Add entry | Bottom sheet with Expense / Income / Transfer tabs (Expense default; + opens it) |
 | Money log (History) | Date range + filters: type, wallet, spend type, category, where-from |
 | Month review | Date range summary + spend-by-type bars |
 | Budgets | Currency, category limits, backup; income via Add income |
@@ -80,11 +80,14 @@ All categories live in SQLite. Defaults are seeded on launch (missing names only
 |-------|------|-------|
 | id | integer PK | |
 | amount | integer | Always positive **cents** (×100); UI converts |
-| kind | text | `expense` or `income` |
+| kind | text | `expense`, `income`, or `transfer` |
 | category_id | integer FK | Nullable; used for expenses |
-| wallet_id | integer FK | Required; defaults to Main |
+| wallet_id | integer FK | Required; defaults to Main. Transfer source wallet. |
+| to_wallet_id | integer FK nullable | Transfer destination. Null for income and expenses. |
 | income_source | text | Income “where from”; empty for expenses |
-| note | text | Optional note (expense or income) |
+| note | text | Optional note (expense, income, or transfer) |
+
+Transfers move money between **extra wallets only**. Main is overall truth and is not a from/to option. A transfer does not change overall income or spent.
 
 | date | text | Local `YYYY-MM-DD HH:mm` (legacy date-only still accepted) |
 | created_at | text | ISO |

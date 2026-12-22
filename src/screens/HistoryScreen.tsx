@@ -7,7 +7,14 @@ import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import type { CategoryType, TransactionKind, TransactionWithCategory } from '@/types';
 import { defaultMonthDateRange, formatEntryWhen } from '@/utils/dates';
+import {
+  entryAmountClass,
+  entryAmountPrefix,
+  entryKindLabel,
+  entryTitle,
+} from '@/utils/entries';
 import { formatMoney } from '@/utils/money';
+import { transactionTouchesWallet } from '@/utils/wallets';
 
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -21,6 +28,7 @@ const KIND_OPTIONS: { id: KindFilter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'income', label: 'Income' },
   { id: 'expense', label: 'Expense' },
+  { id: 'transfer', label: 'Transfer' },
 ];
 
 const TYPE_OPTIONS: { id: TypeFilter; label: string }[] = [
@@ -88,6 +96,7 @@ export function HistoryScreen() {
 
   const showExpenseFilters = kindFilter === 'all' || kindFilter === 'expense';
   const showIncomeFilters = kindFilter === 'all' || kindFilter === 'income';
+  const showMoneyFilters = kindFilter !== 'transfer';
 
   const filtersActive =
     kindFilter !== 'all' ||
@@ -116,7 +125,14 @@ export function HistoryScreen() {
 
   const filtered = entries.filter((item) => {
     if (kindFilter !== 'all' && item.kind !== kindFilter) return false;
-    if (walletFilter !== 'all' && Number(item.wallet_id) !== Number(walletFilter)) return false;
+    if (walletFilter !== 'all' && !transactionTouchesWallet(item, Number(walletFilter))) {
+      return false;
+    }
+
+    if (item.kind === 'transfer') {
+      if (typeFilter !== 'all' || categoryFilter !== 'all' || sourceFilter !== 'all') return false;
+      return true;
+    }
 
     if (item.kind === 'expense') {
       if (typeFilter !== 'all' && item.category_type !== typeFilter) return false;
@@ -135,8 +151,9 @@ export function HistoryScreen() {
     return true;
   });
 
-  const onDelete = (id: number, isIncome: boolean) => {
-    Alert.alert(isIncome ? 'Delete income?' : 'Delete expense?', 'This cannot be undone.', [
+  const onDelete = (id: number, kind: TransactionWithCategory['kind']) => {
+    const label = kind === 'income' ? 'income' : kind === 'transfer' ? 'transfer' : 'expense';
+    Alert.alert(`Delete ${label}?`, 'This cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -154,7 +171,7 @@ export function HistoryScreen() {
   return (
     <Screen
       title="Money log"
-      subtitle="Income and expenses by date"
+      subtitle="Income, expenses, and transfers by date"
       onRefresh={async () => {
         await refresh();
         await loadEntries();
@@ -181,11 +198,11 @@ export function HistoryScreen() {
                 selected={kindFilter === option.id}
                 onPress={() => {
                   setKindFilter(option.id);
-                  if (option.id === 'income') {
+                  if (option.id === 'income' || option.id === 'transfer') {
                     setTypeFilter('all');
                     setCategoryFilter('all');
                   }
-                  if (option.id === 'expense') {
+                  if (option.id === 'expense' || option.id === 'transfer') {
                     setSourceFilter('all');
                   }
                 }}
@@ -215,7 +232,7 @@ export function HistoryScreen() {
           </View>
         ) : null}
 
-        {showExpenseFilters ? (
+        {showMoneyFilters && showExpenseFilters ? (
           <>
             <View className="gap-2">
               <Text className="text-sm font-medium text-stone-700">Spend type</Text>
@@ -256,7 +273,7 @@ export function HistoryScreen() {
           </>
         ) : null}
 
-        {showIncomeFilters && sourceOptions.length > 0 ? (
+        {showMoneyFilters && showIncomeFilters && sourceOptions.length > 0 ? (
           <View className="gap-2">
             <Text className="text-sm font-medium text-stone-700">Where from</Text>
             <View className="flex-row flex-wrap gap-2">
@@ -309,31 +326,35 @@ export function HistoryScreen() {
         />
       ) : (
         filtered.map((item) => {
-          const isIncome = item.kind === 'income';
+          const viewingWalletId = walletFilter === 'all' ? null : walletFilter;
+          const editRoute =
+            item.kind === 'income'
+              ? 'EditIncome'
+              : item.kind === 'transfer'
+                ? 'EditTransfer'
+                : 'EditExpense';
           return (
             <Pressable
               key={item.id}
               onPress={() =>
-                navigation.navigate(isIncome ? 'EditIncome' : 'EditExpense', {
+                navigation.navigate(editRoute, {
                   transactionId: item.id,
                 })
               }
-              onLongPress={() => onDelete(item.id, isIncome)}
+              onLongPress={() => onDelete(item.id, item.kind)}
               accessibilityRole="button"
-              accessibilityLabel={`Edit ${isIncome ? 'income' : item.category_name ?? 'expense'}, ${formatMoney(item.amount, settings.currency)}`}
+              accessibilityLabel={`Edit ${entryTitle(item)}, ${formatMoney(item.amount, settings.currency)}`}
               accessibilityHint="Long press to delete"
               className="rounded-2xl bg-white px-4 py-3 active:bg-stone-50"
             >
               <View className="flex-row items-start justify-between gap-3">
                 <View className="flex-1">
                   <Text className="text-base font-semibold text-stone-900">
-                    {isIncome
-                      ? item.income_source || item.note || 'Income'
-                      : item.category_name ?? 'Uncategorized'}
+                    {entryTitle(item)}
                   </Text>
                   <Text className="mt-0.5 text-xs text-stone-500">
-                    {isIncome ? 'Income' : 'Expense'}
-                    {item.wallet_name ? ` · ${item.wallet_name}` : ''} · {formatEntryWhen(item.date)}
+                    {entryKindLabel(item)}
+                    {item.kind !== 'transfer' && item.wallet_name ? ` · ${item.wallet_name}` : ''} · {formatEntryWhen(item.date)}
                     {item.note ? ` · ${item.note}` : ''}
                   </Text>
                   <Text className="mt-1 text-[11px] text-stone-400">
@@ -341,9 +362,9 @@ export function HistoryScreen() {
                   </Text>
                 </View>
                 <Text
-                  className={`text-base font-semibold ${isIncome ? 'text-emerald-700' : 'text-stone-900'}`}
+                  className={`text-base font-semibold ${entryAmountClass(item, viewingWalletId)}`}
                 >
-                  {isIncome ? '+' : '−'}
+                  {entryAmountPrefix(item, viewingWalletId)}
                   {formatMoney(item.amount, settings.currency)}
                 </Text>
               </View>

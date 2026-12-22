@@ -93,6 +93,15 @@ export async function deleteWallet(id: number): Promise<void> {
       main.id,
       id,
     );
+    await db.runAsync(
+      'UPDATE transactions SET to_wallet_id = ? WHERE to_wallet_id = ?',
+      main.id,
+      id,
+    );
+    await db.runAsync(
+      `DELETE FROM transactions
+       WHERE kind = 'transfer' AND wallet_id = to_wallet_id`,
+    );
     await db.runAsync('DELETE FROM wallets WHERE id = ?', id);
   });
 }

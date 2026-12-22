@@ -56,7 +56,7 @@ export function ReviewScreen() {
     return { type, budget, spent, count: typeCategories.length };
   });
 
-  const expenseCount = transactions.filter((item) => item.kind !== 'income').length;
+  const expenseCount = transactions.filter((item) => item.kind === 'expense').length;
   const leftover = totalIncome - totalSpent;
   const savingsRate = totalIncome > 0 ? Math.round((leftover / totalIncome) * 100) : 0;
 

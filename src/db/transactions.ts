@@ -9,14 +9,18 @@ const SELECT_WITH_CATEGORY = `
          c.name as category_name,
          c.type as category_type,
          c.color as category_color,
-         w.name as wallet_name
+         w.name as wallet_name,
+         tw.name as to_wallet_name
   FROM transactions t
   LEFT JOIN categories c ON c.id = t.category_id
   LEFT JOIN wallets w ON w.id = t.wallet_id
+  LEFT JOIN wallets tw ON tw.id = t.to_wallet_id
 `;
 
 function normalizeKind(kind: string | null | undefined): TransactionKind {
-  return kind === 'income' ? 'income' : 'expense';
+  if (kind === 'income') return 'income';
+  if (kind === 'transfer') return 'transfer';
+  return 'expense';
 }
 
 function mapRow(row: TransactionWithCategory): TransactionWithCategory {
@@ -25,7 +29,9 @@ function mapRow(row: TransactionWithCategory): TransactionWithCategory {
     kind: normalizeKind(row.kind),
     amount: fromCents(row.amount),
     wallet_id: row.wallet_id,
+    to_wallet_id: row.to_wallet_id ?? null,
     income_source: row.income_source ?? '',
+    to_wallet_name: row.to_wallet_name ?? null,
   };
 }
 
@@ -41,10 +47,12 @@ export async function listTransactionsInRange(
   if (walletId != null) {
     const rows = await db.getAllAsync<TransactionWithCategory>(
       `${SELECT_WITH_CATEGORY}
-       WHERE t.date >= ? AND t.date <= ? AND t.wallet_id = ?
+       WHERE t.date >= ? AND t.date <= ?
+         AND (t.wallet_id = ? OR t.to_wallet_id = ?)
        ORDER BY t.date DESC, t.id DESC`,
       start,
       end,
+      walletId,
       walletId,
     );
     return rows.map(mapRow);
@@ -88,8 +96,8 @@ export async function createTransaction(input: {
   const kind = input.kind ?? 'expense';
   const incomeSource = kind === 'income' ? (input.incomeSource ?? '').trim() : '';
   await db.runAsync(
-    `INSERT INTO transactions (amount, category_id, note, date, created_at, kind, wallet_id, income_source)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO transactions (amount, category_id, note, date, created_at, kind, wallet_id, to_wallet_id, income_source)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     toCents(input.amount),
     input.categoryId,
     input.note.trim(),
@@ -97,7 +105,75 @@ export async function createTransaction(input: {
     new Date().toISOString(),
     kind,
     walletId,
+    null,
     incomeSource,
+  );
+}
+
+async function assertExtraWallet(walletId: number, label: string): Promise<void> {
+  const db = await getDb();
+  const wallet = await db.getFirstAsync<{ id: number; is_main: number }>(
+    'SELECT id, is_main FROM wallets WHERE id = ?',
+    walletId,
+  );
+  if (!wallet) throw new Error(`${label} wallet not found`);
+  if (Number(wallet.is_main) === 1) {
+    throw new Error('Transfers use extra wallets only');
+  }
+}
+
+export async function createTransfer(input: {
+  amount: number;
+  fromWalletId: number;
+  toWalletId: number;
+  note: string;
+  date: string;
+}): Promise<void> {
+  if (input.fromWalletId === input.toWalletId) {
+    throw new Error('Pick two different wallets');
+  }
+  await assertExtraWallet(input.fromWalletId, 'From');
+  await assertExtraWallet(input.toWalletId, 'To');
+
+  const db = await getDb();
+  await db.runAsync(
+    `INSERT INTO transactions (amount, category_id, note, date, created_at, kind, wallet_id, to_wallet_id, income_source)
+     VALUES (?, NULL, ?, ?, ?, 'transfer', ?, ?, '')`,
+    toCents(input.amount),
+    input.note.trim(),
+    input.date,
+    new Date().toISOString(),
+    input.fromWalletId,
+    input.toWalletId,
+  );
+}
+
+export async function updateTransfer(input: {
+  id: number;
+  amount: number;
+  fromWalletId: number;
+  toWalletId: number;
+  note: string;
+  date: string;
+}): Promise<void> {
+  if (input.fromWalletId === input.toWalletId) {
+    throw new Error('Pick two different wallets');
+  }
+  await assertExtraWallet(input.fromWalletId, 'From');
+  await assertExtraWallet(input.toWalletId, 'To');
+
+  const db = await getDb();
+  await db.runAsync(
+    `UPDATE transactions
+     SET amount = ?, category_id = NULL, note = ?, date = ?, kind = 'transfer',
+         wallet_id = ?, to_wallet_id = ?, income_source = ''
+     WHERE id = ?`,
+    toCents(input.amount),
+    input.note.trim(),
+    input.date,
+    input.fromWalletId,
+    input.toWalletId,
+    input.id,
   );
 }
 

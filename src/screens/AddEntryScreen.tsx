@@ -10,9 +10,10 @@ import type { TransactionKind } from '@/types';
 import { normalizeDateTime, toDateTime } from '@/utils/dates';
 import { sanitizeMoneyInput } from '@/utils/money';
 import { validateAmount, validateDateTime } from '@/utils/validation';
+import { extraWallets } from '@/utils/wallets';
 
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 
@@ -25,8 +26,13 @@ type FormValues = {
   date: string;
 };
 
+function initialTabFromRoute(tab?: TransactionKind): TransactionKind {
+  if (tab === 'income' || tab === 'transfer') return tab;
+  return 'expense';
+}
+
 export function AddEntryScreen({ navigation, route }: Props) {
-  const initialTab = route.params?.tab === 'income' ? 'income' : 'expense';
+  const initialTab = initialTabFromRoute(route.params?.tab);
   const {
     categories,
     wallets,
@@ -34,15 +40,22 @@ export function AddEntryScreen({ navigation, route }: Props) {
     selectedWalletId,
     addExpense,
     addIncome,
+    addTransfer,
     addCategory,
     settings,
   } = useAppStore();
+
+  const transferWallets = useMemo(() => extraWallets(wallets), [wallets]);
 
   const [tab, setTab] = useState<TransactionKind>(initialTab);
   const [categoryId, setCategoryId] = useState<number | null>(categories[0]?.id ?? null);
   const [categoryError, setCategoryError] = useState<string | undefined>();
   const [walletId, setWalletId] = useState<number | null>(selectedWalletId);
   const [walletError, setWalletError] = useState<string | undefined>();
+  const [fromWalletId, setFromWalletId] = useState<number | null>(null);
+  const [toWalletId, setToWalletId] = useState<number | null>(null);
+  const [fromError, setFromError] = useState<string | undefined>();
+  const [toError, setToError] = useState<string | undefined>();
   const [sourceError, setSourceError] = useState<string | undefined>();
   const [saving, setSaving] = useState(false);
   const amountRef = useRef<TextInput>(null);
@@ -70,10 +83,8 @@ export function AddEntryScreen({ navigation, route }: Props) {
   const source = watch('source');
   const { errors } = formState;
 
-
-
   useEffect(() => {
-    setTab(route.params?.tab === 'income' ? 'income' : 'expense');
+    setTab(initialTabFromRoute(route.params?.tab));
   }, [route.params?.tab]);
 
   useEffect(() => {
@@ -90,6 +101,27 @@ export function AddEntryScreen({ navigation, route }: Props) {
     }
   }, [selectedWalletId, wallets, walletId]);
 
+  useEffect(() => {
+    if (transferWallets.length === 0) {
+      setFromWalletId(null);
+      setToWalletId(null);
+      return;
+    }
+    setFromWalletId((current) => {
+      if (current != null && transferWallets.some((wallet) => wallet.id === current)) return current;
+      const selectedExtra = transferWallets.find((wallet) => wallet.id === selectedWalletId);
+      return selectedExtra?.id ?? transferWallets[0].id;
+    });
+    setToWalletId((current) => {
+      if (current != null && transferWallets.some((wallet) => wallet.id === current)) return current;
+      const fromId =
+        selectedWalletId != null && transferWallets.some((wallet) => wallet.id === selectedWalletId)
+          ? selectedWalletId
+          : transferWallets[0].id;
+      return transferWallets.find((wallet) => wallet.id !== fromId)?.id ?? null;
+    });
+  }, [transferWallets, selectedWalletId]);
+
   const close = () => navigation.goBack();
 
   const switchTab = (next: TransactionKind) => {
@@ -97,14 +129,58 @@ export function AddEntryScreen({ navigation, route }: Props) {
     setTab(next);
     setCategoryError(undefined);
     setSourceError(undefined);
+    setFromError(undefined);
+    setToError(undefined);
     // Keep amount, wallet, note, date. Only ensure income has a where-from default.
     if (next === 'income' && !getValues('source').trim()) {
       setValue('source', defaultSource);
     }
   };
 
-
   const onSubmit = handleSubmit(async (values) => {
+    const amount = Number(values.amount);
+    const date = normalizeDateTime(values.date.trim() || toDateTime());
+
+    if (tab === 'transfer') {
+      let valid = true;
+      if (transferWallets.length < 2) {
+        setFromError('Add two extra wallets first');
+        valid = false;
+      }
+      if (fromWalletId == null) {
+        setFromError('Pick a wallet');
+        valid = false;
+      }
+      if (toWalletId == null) {
+        setToError('Pick a wallet');
+        valid = false;
+      }
+      if (fromWalletId != null && toWalletId != null && fromWalletId === toWalletId) {
+        setToError('Pick a different wallet');
+        valid = false;
+      }
+      if (!valid) return;
+      setFromError(undefined);
+      setToError(undefined);
+
+      try {
+        setSaving(true);
+        await addTransfer({
+          amount,
+          fromWalletId: fromWalletId!,
+          toWalletId: toWalletId!,
+          note: values.note.trim(),
+          date,
+        });
+        close();
+      } catch (error) {
+        Alert.alert('Could not save', error instanceof Error ? error.message : 'Try again.');
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+
     if (walletId == null) {
       setWalletError('Pick a wallet');
       return;
@@ -120,9 +196,6 @@ export function AddEntryScreen({ navigation, route }: Props) {
     setCategoryError(undefined);
     setWalletError(undefined);
     setSourceError(undefined);
-
-    const amount = Number(values.amount);
-    const date = normalizeDateTime(values.date.trim() || toDateTime());
 
     try {
       setSaving(true);
@@ -151,9 +224,9 @@ export function AddEntryScreen({ navigation, route }: Props) {
     }
   });
 
-
-
   const isIncome = tab === 'income';
+  const isTransfer = tab === 'transfer';
+  const canTransfer = transferWallets.length >= 2;
 
   return (
     <BottomSheet
@@ -162,26 +235,28 @@ export function AddEntryScreen({ navigation, route }: Props) {
       onClose={close}
     >
       <View className="flex-row rounded-xl bg-stone-200/80 p-1">
-        <Pressable
-          onPress={() => switchTab('expense')}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: !isIncome }}
-          className={`min-h-11 flex-1 items-center justify-center rounded-lg ${!isIncome ? 'bg-white' : ''}`}
-        >
-          <Text className={`text-sm font-semibold ${!isIncome ? 'text-stone-900' : 'text-stone-500'}`}>
-            Expense
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={() => switchTab('income')}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: isIncome }}
-          className={`min-h-11 flex-1 items-center justify-center rounded-lg ${isIncome ? 'bg-white' : ''}`}
-        >
-          <Text className={`text-sm font-semibold ${isIncome ? 'text-stone-900' : 'text-stone-500'}`}>
-            Income
-          </Text>
-        </Pressable>
+        {(
+          [
+            { id: 'expense', label: 'Expense' },
+            { id: 'income', label: 'Income' },
+            { id: 'transfer', label: 'Transfer' },
+          ] as const
+        ).map((option) => {
+          const selected = tab === option.id;
+          return (
+            <Pressable
+              key={option.id}
+              onPress={() => switchTab(option.id)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              className={`min-h-11 flex-1 items-center justify-center rounded-lg ${selected ? 'bg-white' : ''}`}
+            >
+              <Text className={`text-sm font-semibold ${selected ? 'text-stone-900' : 'text-stone-500'}`}>
+                {option.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
 
       <View className="gap-2">
@@ -204,25 +279,74 @@ export function AddEntryScreen({ navigation, route }: Props) {
               autoFocus
               editable
               showSoftInputOnFocus
-              accessibilityLabel={isIncome ? 'Income amount' : 'Expense amount'}
+              accessibilityLabel={
+                isTransfer ? 'Transfer amount' : isIncome ? 'Income amount' : 'Expense amount'
+              }
             />
-
           )}
         />
         <FieldError message={errors.amount?.message} />
       </View>
 
-      <WalletPicker
-        wallets={wallets}
-        value={walletId}
-        error={walletError}
-        onChange={(id) => {
-          setWalletId(id);
-          setWalletError(undefined);
-        }}
-      />
+      {isTransfer ? (
+        canTransfer ? (
+          <>
+            <WalletPicker
+              wallets={transferWallets}
+              value={fromWalletId}
+              error={fromError}
+              label="From"
+              onChange={(id) => {
+                setFromWalletId(id);
+                setFromError(undefined);
+                if (toWalletId === id) {
+                  const nextTo = transferWallets.find((wallet) => wallet.id !== id);
+                  setToWalletId(nextTo?.id ?? null);
+                  setToError(undefined);
+                }
+              }}
+            />
+            <WalletPicker
+              wallets={transferWallets}
+              value={toWalletId}
+              error={toError}
+              label="To"
+              onChange={(id) => {
+                setToWalletId(id);
+                setToError(undefined);
+              }}
+            />
+          </>
+        ) : (
+          <View className="rounded-2xl border border-stone-200 bg-white px-4 py-4">
+            <Text className="text-base font-semibold text-stone-900">Need two extra wallets</Text>
+            <Text className="mt-1 text-sm leading-5 text-stone-600">
+              Transfers move money between extra wallets.
+            </Text>
+            <Pressable
+              onPress={() => navigation.navigate('Budget')}
+              accessibilityRole="button"
+              accessibilityLabel="Open budgets to add wallets"
+              className="mt-3 min-h-11 items-center justify-center rounded-xl bg-stone-900 px-4 py-2"
+            >
+              <Text className="text-sm font-semibold text-white">Add wallets</Text>
+            </Pressable>
+            <FieldError message={fromError} />
+          </View>
+        )
+      ) : (
+        <WalletPicker
+          wallets={wallets}
+          value={walletId}
+          error={walletError}
+          onChange={(id) => {
+            setWalletId(id);
+            setWalletError(undefined);
+          }}
+        />
+      )}
 
-      {isIncome ? (
+      {isTransfer ? null : isIncome ? (
         <View className="gap-2">
           <Text
             className={`text-sm font-medium ${sourceError ? 'text-rose-700' : 'text-stone-700'}`}
@@ -288,10 +412,18 @@ export function AddEntryScreen({ navigation, route }: Props) {
           render={({ field: { onChange, value } }) => (
             <TextInput
               className={inputClassName()}
-              placeholder={isIncome ? 'e.g. December paycheck' : 'What was this for?'}
+              placeholder={
+                isTransfer
+                  ? 'e.g. Cash for the week'
+                  : isIncome
+                    ? 'e.g. December paycheck'
+                    : 'What was this for?'
+              }
               value={value}
               onChangeText={onChange}
-              accessibilityLabel={isIncome ? 'Income note' : 'Expense note'}
+              accessibilityLabel={
+                isTransfer ? 'Transfer note' : isIncome ? 'Income note' : 'Expense note'
+              }
             />
           )}
         />
@@ -310,18 +442,19 @@ export function AddEntryScreen({ navigation, route }: Props) {
         )}
       />
 
-
       <Pressable
         onPress={onSubmit}
-        disabled={saving || formState.isSubmitting}
+        disabled={saving || formState.isSubmitting || (isTransfer && !canTransfer)}
         accessibilityRole="button"
-        accessibilityLabel={isIncome ? 'Save income' : 'Save expense'}
+        accessibilityLabel={
+          isTransfer ? 'Save transfer' : isIncome ? 'Save income' : 'Save expense'
+        }
         className={`min-h-12 items-center justify-center rounded-2xl py-4 ${
           isIncome ? 'bg-emerald-800' : 'bg-stone-900 active:bg-stone-800'
-        }`}
+        } ${isTransfer && !canTransfer ? 'opacity-50' : ''}`}
       >
         <Text className="text-base font-semibold text-white">
-          {saving ? 'Saving…' : isIncome ? 'Save income' : 'Save expense'}
+          {saving ? 'Saving…' : isTransfer ? 'Save transfer' : isIncome ? 'Save income' : 'Save expense'}
         </Text>
       </Pressable>
     </BottomSheet>

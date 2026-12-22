@@ -1,6 +1,6 @@
 export type CategoryType = 'needs' | 'wants' | 'culture' | 'unexpected';
 
-export type TransactionKind = 'expense' | 'income';
+export type TransactionKind = 'expense' | 'income' | 'transfer';
 
 export type Wallet = {
   id: number;
@@ -40,6 +40,8 @@ export type Transaction = {
   created_at: string;
   kind: TransactionKind;
   wallet_id: number;
+  /** Destination wallet for transfers; null for income and expenses. */
+  to_wallet_id: number | null;
   /** Income “where from”; empty for expenses. */
   income_source: string;
 };
@@ -50,6 +52,7 @@ export type TransactionWithCategory = Transaction & {
   category_type: CategoryType | null;
   category_color: string | null;
   wallet_name: string | null;
+  to_wallet_name: string | null;
 };
 
 

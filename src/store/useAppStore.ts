@@ -9,12 +9,14 @@ import { initDatabase } from '@/db';
 import { getSettings, setCurrency, setMonthlyIncome, setSetting } from '@/db/settings';
 import {
   createTransaction,
+  createTransfer,
   deleteTransaction,
   getMonthSpentByCategory,
   getMonthTotalIncome,
   getMonthTotalSpent,
   listTransactionsForMonth,
   updateTransaction,
+  updateTransfer as saveTransfer,
 } from '@/db/transactions';
 import { ensureIncomeSource, listIncomeSources } from '@/db/incomeSources';
 import {
@@ -61,10 +63,25 @@ type AppState = {
   setSelectedWalletId: (walletId: number) => Promise<void>;
   addExpense: (input: MoneyInput & { categoryId: number | null }) => Promise<void>;
   addIncome: (input: MoneyInput & { incomeSource: string }) => Promise<void>;
+  addTransfer: (input: {
+    amount: number;
+    fromWalletId: number;
+    toWalletId: number;
+    note: string;
+    date: string;
+  }) => Promise<void>;
   updateExpense: (
     input: MoneyInput & { id: number; categoryId: number | null },
   ) => Promise<void>;
   updateIncome: (input: MoneyInput & { id: number; incomeSource: string }) => Promise<void>;
+  updateTransfer: (input: {
+    id: number;
+    amount: number;
+    fromWalletId: number;
+    toWalletId: number;
+    note: string;
+    date: string;
+  }) => Promise<void>;
 
   removeExpense: (id: number) => Promise<void>;
   removeTransaction: (id: number) => Promise<void>;
@@ -204,6 +221,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     await get().refresh();
   },
 
+  addTransfer: async (input) => {
+    await createTransfer(input);
+    await get().refresh();
+  },
 
   updateExpense: async (input) => {
     await updateTransaction({
@@ -230,6 +251,11 @@ export const useAppStore = create<AppState>((set, get) => ({
       walletId: input.walletId,
       incomeSource,
     });
+    await get().refresh();
+  },
+
+  updateTransfer: async (input) => {
+    await saveTransfer(input);
     await get().refresh();
   },
 

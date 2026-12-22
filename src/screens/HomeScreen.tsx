@@ -5,7 +5,14 @@ import { chipClassName } from '@/components/formStyles';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import { formatEntryWhen } from '@/utils/dates';
+import {
+  entryAmountClass,
+  entryAmountPrefix,
+  entryKindLabel,
+  entryTitle,
+} from '@/utils/entries';
 import { formatMoney } from '@/utils/money';
+import { transactionTouchesWallet } from '@/utils/wallets';
 
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -35,7 +42,7 @@ export function HomeScreen() {
     (selectedWalletId == null || Number(selectedWalletId) === Number(mainWallet.id));
   const scoped = viewingMain
     ? transactions
-    : transactions.filter((item) => Number(item.wallet_id) === Number(selectedWalletId));
+    : transactions.filter((item) => transactionTouchesWallet(item, Number(selectedWalletId)));
   const latest = scoped.slice(0, 10);
   const hasMore = scoped.length > 10;
 
@@ -142,7 +149,7 @@ export function HomeScreen() {
           />
           <HomeTile
             title="Money log"
-            subtitle="Income and expenses"
+            subtitle="Income, expenses, transfers"
             icon="list-outline"
             onPress={() => navigation.navigate('History')}
           />
@@ -203,37 +210,41 @@ export function HomeScreen() {
         ) : (
           <View className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
             {latest.map((item, index) => {
-              const isIncome = item.kind === 'income';
+              const viewingWalletId = viewingMain ? null : selectedWalletId;
+              const editRoute =
+                item.kind === 'income'
+                  ? 'EditIncome'
+                  : item.kind === 'transfer'
+                    ? 'EditTransfer'
+                    : 'EditExpense';
               return (
                 <Pressable
                   key={item.id}
                   onPress={() =>
-                    navigation.navigate(isIncome ? 'EditIncome' : 'EditExpense', {
+                    navigation.navigate(editRoute, {
                       transactionId: item.id,
                     })
                   }
                   accessibilityRole="button"
-                  accessibilityLabel={`Edit ${isIncome ? 'income' : item.category_name ?? 'expense'}`}
+                  accessibilityLabel={`Edit ${entryTitle(item)}`}
                   className={`flex-row items-center justify-between px-4 py-3.5 active:bg-stone-50 ${
                     index > 0 ? 'border-t border-stone-100' : ''
                   }`}
                 >
                   <View className="flex-1 pr-3">
                     <Text className="text-base font-medium text-stone-900">
-                      {isIncome
-                        ? item.income_source || item.note || 'Income'
-                        : item.category_name ?? 'Uncategorized'}
+                      {entryTitle(item)}
                     </Text>
                     <Text className="mt-0.5 text-xs text-stone-500">
-                      {isIncome ? 'Income' : 'Expense'}
-                      {item.wallet_name ? ` · ${item.wallet_name}` : ''} · {formatEntryWhen(item.date)}
+                      {entryKindLabel(item)}
+                      {item.kind !== 'transfer' && item.wallet_name ? ` · ${item.wallet_name}` : ''} · {formatEntryWhen(item.date)}
                       {item.note ? ` · ${item.note}` : ''}
                     </Text>
                   </View>
                   <Text
-                    className={`text-base font-semibold ${isIncome ? 'text-emerald-700' : 'text-stone-900'}`}
+                    className={`text-base font-semibold ${entryAmountClass(item, viewingWalletId)}`}
                   >
-                    {isIncome ? '+' : '−'}
+                    {entryAmountPrefix(item, viewingWalletId)}
                     {formatMoney(item.amount, settings.currency)}
                   </Text>
                 </Pressable>

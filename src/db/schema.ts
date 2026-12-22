@@ -39,9 +39,11 @@ export async function migrate(): Promise<void> {
       created_at TEXT NOT NULL,
       kind TEXT NOT NULL DEFAULT 'expense',
       wallet_id INTEGER,
+      to_wallet_id INTEGER,
       income_source TEXT NOT NULL DEFAULT '',
       FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL,
-      FOREIGN KEY (wallet_id) REFERENCES wallets(id) ON DELETE RESTRICT
+      FOREIGN KEY (wallet_id) REFERENCES wallets(id) ON DELETE RESTRICT,
+      FOREIGN KEY (to_wallet_id) REFERENCES wallets(id) ON DELETE RESTRICT
     );
 
 
@@ -79,6 +81,16 @@ export async function migrate(): Promise<void> {
   await migrateMoneyToCents();
   await migrateWallets();
   await migrateIncomeSources();
+  await migrateTransfers();
+}
+
+async function migrateTransfers(): Promise<void> {
+  const db = await getDb();
+  const txColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(transactions)');
+  const hasToWalletId = txColumns.some((column) => column.name === 'to_wallet_id');
+  if (!hasToWalletId) {
+    await db.execAsync('ALTER TABLE transactions ADD COLUMN to_wallet_id INTEGER');
+  }
 }
 
 /** Seed default sources and move legacy income notes into income_source. */
