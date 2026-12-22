@@ -9,7 +9,7 @@ UI (Expo RN + Uniwind)
   → expo-sqlite (local only)
 ```
 
-No network layer. No auth layer.
+No network layer. No account login. Optional local app lock uses the phone’s own fingerprint, face, PIN, or pattern.
 
 ## Suggested folders
 
@@ -30,7 +30,7 @@ src/
 
 App entry: `index.ts` → `src/App.tsx`. Keep UI under `src/` so Uniwind (`src/global.css`) can scan `className`s. Files outside `src/` need `@source` in `global.css`.
 
-Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`, `Budget`, and `Review` push (system/gesture back). `Add`, `EditExpense`, `EditIncome`, and `EditTransfer` open as **bottom sheets** (transparent modal + rounded sheet, tap dimmed area to dismiss).
+Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`, `Budget`, and `Review` push (system/gesture back). `Add`, `EditExpense`, `EditIncome`, `EditTransfer`, and `PlannedPurchaseForm` open as **bottom sheets** (transparent modal + rounded sheet, tap dimmed area to dismiss).
 
 
 ## Screens (v1)
@@ -41,7 +41,8 @@ Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`
 | Add entry | Bottom sheet with Expense / Income / Transfer tabs (Expense default; + opens it) |
 | Money log (History) | Date range + filters: type, wallet, spend type, category, where-from |
 | Month review | Date range summary + spend-by-type bars |
-| Budgets | Currency, category limits, backup; income via Add income |
+| Budgets | Currency, app lock, category limits, backup; income via Add income |
+| Planned purchases | List of planned buys with name, price, date, and note |
 
 ## Data model (minimal)
 
@@ -105,11 +106,24 @@ Saved “where from” chips for income. Defaults: Salary, Freelance, Gift, Othe
 | sort_order | integer | |
 | created_at | text | ISO |
 
+### `planned_purchases`
+
+Planning only — these rows do not change income, spent, or wallet balances.
+
+| Field | Type | Notes |
+|-------|------|-------|
+| id | integer PK | |
+| name | text | What you plan to buy |
+| amount | integer | Planned price in **cents** (×100); UI converts |
+| date | text | Local `YYYY-MM-DD HH:mm` |
+| note | text | Optional |
+| created_at | text | ISO |
+
 ### `settings`
 
 | Field | Type | Notes |
 |-------|------|-------|
-| key | text PK | e.g. `currency`, `monthly_income`, `month_start_day` |
+| key | text PK | e.g. `currency`, `monthly_income`, `month_start_day`, `app_lock_enabled` |
 | value | text | Store as string; parse in app |
 
 

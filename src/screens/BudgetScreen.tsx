@@ -8,6 +8,7 @@ import { getWalletBalance } from '@/db/wallets';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import type { Category, CategoryType, Wallet } from '@/types';
+import { canUseDeviceLock, promptDeviceUnlock } from '@/utils/appLock';
 import { extraWallets } from '@/utils/wallets';
 import { exportBackupFile, importBackupFile } from '@/utils/backupFiles';
 import { categoryDisplayName } from '@/utils/categories';
@@ -36,6 +37,7 @@ export function BudgetScreen() {
     wallets,
     settings,
     saveCurrency,
+    saveAppLockEnabled,
     spentByCategory,
     addCategory,
     editCategory,
@@ -51,6 +53,7 @@ export function BudgetScreen() {
   const [currencyError, setCurrencyError] = useState<string | undefined>();
   const [savingCurrency, setSavingCurrency] = useState(false);
   const [busyBackup, setBusyBackup] = useState(false);
+  const [busyLock, setBusyLock] = useState(false);
   const [editor, setEditor] = useState<EditorState>({ mode: 'closed' });
   const [walletEditor, setWalletEditor] = useState<WalletEditor>({ mode: 'closed' });
 
@@ -310,6 +313,60 @@ export function BudgetScreen() {
             {savingCurrency ? 'Saving…' : 'Save currency'}
           </Text>
         </Pressable>
+      </View>
+
+      <View className="gap-3 rounded-2xl bg-white px-4 py-4">
+        <Text className="text-base font-semibold text-stone-900">App lock</Text>
+        <Text className="text-sm leading-5 text-stone-500">
+          Lock with your phone fingerprint, face, PIN, or pattern. The app locks as soon as you leave
+          it.
+        </Text>
+        <Pressable
+          onPress={() => {
+            void (async () => {
+              try {
+                setBusyLock(true);
+                if (!settings.appLockEnabled) {
+                  const available = await canUseDeviceLock();
+                  if (!available) {
+                    Alert.alert(
+                      'Phone lock needed',
+                      'Set a PIN, pattern, fingerprint, or face lock in phone settings first.',
+                    );
+                    return;
+                  }
+                }
+                const ok = await promptDeviceUnlock(
+                  settings.appLockEnabled ? 'Turn off app lock' : 'Turn on app lock',
+                );
+                if (!ok) return;
+                await saveAppLockEnabled(!settings.appLockEnabled);
+              } catch (error) {
+                Alert.alert(
+                  'Could not update lock',
+                  error instanceof Error ? error.message : 'Try again.',
+                );
+              } finally {
+                setBusyLock(false);
+              }
+            })();
+          }}
+          disabled={busyLock}
+          accessibilityRole="button"
+          accessibilityLabel={settings.appLockEnabled ? 'Turn off app lock' : 'Turn on app lock'}
+          className="min-h-11 items-center justify-center rounded-xl bg-stone-900 py-3"
+        >
+          <Text className="font-semibold text-white">
+            {busyLock
+              ? 'Waiting…'
+              : settings.appLockEnabled
+                ? 'Turn off app lock'
+                : 'Turn on app lock'}
+          </Text>
+        </Pressable>
+        <Text className="text-xs text-stone-500">
+          {settings.appLockEnabled ? 'App lock is on' : 'App lock is off'}
+        </Text>
       </View>
 
       <View className="gap-3">

@@ -6,7 +6,13 @@ import {
   updateCategoryBudget,
 } from '@/db/categories';
 import { initDatabase } from '@/db';
-import { getSettings, setCurrency, setMonthlyIncome, setSetting } from '@/db/settings';
+import {
+  getSettings,
+  setAppLockEnabled,
+  setCurrency,
+  setMonthlyIncome,
+  setSetting,
+} from '@/db/settings';
 import {
   createTransaction,
   createTransfer,
@@ -105,6 +111,7 @@ type AppState = {
   removeWallet: (id: number) => Promise<void>;
   saveMonthlyIncome: (amount: number) => Promise<void>;
   saveCurrency: (currency: string) => Promise<void>;
+  saveAppLockEnabled: (enabled: boolean) => Promise<void>;
 };
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -120,7 +127,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   spentByCategory: {},
   monthSpent: 0,
   monthIncome: 0,
-  settings: { currency: 'PKR', monthlyIncome: 0, selectedWalletId: null },
+  settings: { currency: 'PKR', monthlyIncome: 0, selectedWalletId: null, appLockEnabled: false },
 
 
   init: async () => {
@@ -318,6 +325,11 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   saveCurrency: async (currency) => {
     await setCurrency(currency);
+    await get().refresh();
+  },
+
+  saveAppLockEnabled: async (enabled) => {
+    await setAppLockEnabled(enabled);
     await get().refresh();
   },
 }));

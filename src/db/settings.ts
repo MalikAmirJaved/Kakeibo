@@ -15,6 +15,7 @@ export async function getSettings(): Promise<AppSettings> {
     currency: map.currency ?? 'PKR',
     monthlyIncome: fromCents(Number(map.monthly_income ?? '0') || 0),
     selectedWalletId,
+    appLockEnabled: map.app_lock_enabled === '1',
   };
 }
 
@@ -35,4 +36,8 @@ export async function setMonthlyIncome(amount: number): Promise<void> {
 
 export async function setCurrency(currency: string): Promise<void> {
   await setSetting('currency', currency.trim().toUpperCase() || 'PKR');
+}
+
+export async function setAppLockEnabled(enabled: boolean): Promise<void> {
+  await setSetting('app_lock_enabled', enabled ? '1' : '0');
 }

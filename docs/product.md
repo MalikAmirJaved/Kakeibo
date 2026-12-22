@@ -40,6 +40,8 @@ Classic category groups: **Needs**, **Wants**, **Culture**, **Unexpected**.
 - Expense and income go to extra wallets (Main is overall, not a logging wallet)
 - Transfer money between extra wallets (Main is not a transfer from/to option)
 - Home balance follows the selected wallet; Main shows all wallets
+- Planned purchases: name, price, date, and note for things you plan to buy
+- Optional app lock with the phone fingerprint, face, PIN, or pattern; locks immediately when leaving the app
 - Local JSON export / import (device only)
 
 

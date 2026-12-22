@@ -17,6 +17,7 @@ Personal budget app (Kakeibo). Offline-only. No login. No server.
 | Date/time UI | Large in-app calendar + native clock | Date sheet, then system time picker; no typed dates |
 | Icons | @expo/vector-icons | Tab icons |
 | Backup files | expo-file-system + expo-sharing + expo-document-picker | Local JSON export/import |
+| App lock | expo-local-authentication | Phone fingerprint, face, PIN, or pattern |
 
 ## Installed versions
 
@@ -31,6 +32,7 @@ Personal budget app (Kakeibo). Offline-only. No login. No server.
 | expo-file-system | ~58.0.18 |
 | expo-sharing | ~58.0.24 |
 | expo-document-picker | ~58.0.5 |
+| expo-local-authentication | ~58.0.3 |
 | zustand | ^5.1.0 |
 | react-hook-form | ^7.94.0 |
 | date-fns | ^4.4.0 |

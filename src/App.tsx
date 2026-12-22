@@ -1,4 +1,5 @@
 import '@/global.css';
+import { AppLockScreen } from '@/components/AppLockScreen';
 import { WalletFormModal } from '@/components/WalletFormModal';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { useAppStore } from '@/store/useAppStore';
@@ -6,15 +7,26 @@ import { extraWallets } from '@/utils/wallets';
 import { NavigationContainer } from '@react-navigation/native';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { Image, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Image, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function App() {
-  const { ready, loading, error, init, wallets, addWallet, setSelectedWalletId } = useAppStore();
+  const {
+    ready,
+    loading,
+    error,
+    init,
+    wallets,
+    addWallet,
+    setSelectedWalletId,
+    settings,
+  } = useAppStore();
   const needsExtraWallet = ready && extraWallets(wallets).length === 0;
+  const [locked, setLocked] = useState(false);
+  const didApplyLaunchLock = useRef(false);
 
   useEffect(() => {
     void init();
@@ -25,6 +37,28 @@ export default function App() {
       void SplashScreen.hideAsync();
     }
   }, [ready, error]);
+
+  useEffect(() => {
+    if (!ready) return;
+    if (!settings.appLockEnabled) {
+      setLocked(false);
+      didApplyLaunchLock.current = true;
+      return;
+    }
+    if (!didApplyLaunchLock.current) {
+      didApplyLaunchLock.current = true;
+      setLocked(true);
+    }
+  }, [ready, settings.appLockEnabled]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (next) => {
+      if (next === 'background' && settings.appLockEnabled) {
+        setLocked(true);
+      }
+    });
+    return () => sub.remove();
+  }, [settings.appLockEnabled]);
 
   if (error) {
     return (
@@ -53,6 +87,15 @@ export default function App() {
     );
   }
 
+  if (locked && settings.appLockEnabled) {
+    return (
+      <SafeAreaProvider>
+        <AppLockScreen onUnlocked={() => setLocked(false)} />
+        <StatusBar style="dark" />
+      </SafeAreaProvider>
+    );
+  }
+
   return (
     <SafeAreaProvider>
       <NavigationContainer>
@@ -72,4 +115,3 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
-

@@ -5,6 +5,8 @@ import { EditIncomeScreen } from '@/screens/EditIncomeScreen';
 import { EditTransferScreen } from '@/screens/EditTransferScreen';
 import { HistoryScreen } from '@/screens/HistoryScreen';
 import { HomeScreen } from '@/screens/HomeScreen';
+import { PlannedPurchaseFormScreen } from '@/screens/PlannedPurchaseFormScreen';
+import { PlannedPurchasesScreen } from '@/screens/PlannedPurchasesScreen';
 import { ReviewScreen } from '@/screens/ReviewScreen';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { RootStackParamList } from './types';
@@ -24,7 +26,13 @@ export function RootNavigator() {
       <Stack.Screen name="History" component={HistoryScreen} />
       <Stack.Screen name="Budget" component={BudgetScreen} />
       <Stack.Screen name="Review" component={ReviewScreen} />
+      <Stack.Screen name="PlannedPurchases" component={PlannedPurchasesScreen} />
       <Stack.Screen name="Add" component={AddEntryScreen} options={sheetOptions} />
+      <Stack.Screen
+        name="PlannedPurchaseForm"
+        component={PlannedPurchaseFormScreen}
+        options={sheetOptions}
+      />
       <Stack.Screen name="EditExpense" component={EditExpenseScreen} options={sheetOptions} />
       <Stack.Screen name="EditIncome" component={EditIncomeScreen} options={sheetOptions} />
       <Stack.Screen name="EditTransfer" component={EditTransferScreen} options={sheetOptions} />

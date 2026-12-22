@@ -3,6 +3,7 @@ import type {
   Category,
   CategoryType,
   IncomeSource,
+  PlannedPurchase,
   Transaction,
   TransactionKind,
   Wallet,
@@ -10,36 +11,40 @@ import type {
 import { toCents } from '@/utils/money';
 
 export type BackupPayload = {
-  /** 1 = major; 2 = cents; 3 = +wallets; 4 = +income_sources; 5 = +transfers */
-  version: 1 | 2 | 3 | 4 | 5;
+  /** 1 = major; 2 = cents; 3 = +wallets; 4 = +income_sources; 5 = +transfers; 6 = +planned purchases */
+  version: 1 | 2 | 3 | 4 | 5 | 6;
   exportedAt: string;
   settings: Record<string, string>;
   wallets: Wallet[];
   incomeSources: IncomeSource[];
   categories: Category[];
   transactions: Transaction[];
+  plannedPurchases: PlannedPurchase[];
 };
 
 const CATEGORY_TYPES = new Set<CategoryType>(['needs', 'wants', 'culture', 'unexpected']);
 
 export async function buildBackupPayload(): Promise<BackupPayload> {
   const db = await getDb();
-  const [settingsRows, wallets, incomeSources, categories, transactions] = await Promise.all([
-    db.getAllAsync<{ key: string; value: string }>('SELECT key, value FROM settings'),
-    db.getAllAsync<Wallet>('SELECT * FROM wallets ORDER BY id ASC'),
-    db.getAllAsync<IncomeSource>('SELECT * FROM income_sources ORDER BY id ASC'),
-    db.getAllAsync<Category>('SELECT * FROM categories ORDER BY id ASC'),
-    db.getAllAsync<Transaction>('SELECT * FROM transactions ORDER BY id ASC'),
-  ]);
+  const [settingsRows, wallets, incomeSources, categories, transactions, plannedPurchases] =
+    await Promise.all([
+      db.getAllAsync<{ key: string; value: string }>('SELECT key, value FROM settings'),
+      db.getAllAsync<Wallet>('SELECT * FROM wallets ORDER BY id ASC'),
+      db.getAllAsync<IncomeSource>('SELECT * FROM income_sources ORDER BY id ASC'),
+      db.getAllAsync<Category>('SELECT * FROM categories ORDER BY id ASC'),
+      db.getAllAsync<Transaction>('SELECT * FROM transactions ORDER BY id ASC'),
+      db.getAllAsync<PlannedPurchase>('SELECT * FROM planned_purchases ORDER BY id ASC'),
+    ]);
 
   return {
-    version: 5,
+    version: 6,
     exportedAt: new Date().toISOString(),
     settings: Object.fromEntries(settingsRows.map((row) => [row.key, row.value])),
     wallets,
     incomeSources,
     categories,
     transactions,
+    plannedPurchases,
   };
 }
 
@@ -61,7 +66,8 @@ export function parseBackupPayload(raw: string): BackupPayload {
     payload.version !== 2 &&
     payload.version !== 3 &&
     payload.version !== 4 &&
-    payload.version !== 5
+    payload.version !== 5 &&
+    payload.version !== 6
   ) {
     throw new Error('Unsupported backup version.');
   }
@@ -156,6 +162,24 @@ export function parseBackupPayload(raw: string): BackupPayload {
     });
   }
 
+  const plannedPurchases: PlannedPurchase[] = [];
+  if (Array.isArray(payload.plannedPurchases)) {
+    for (const item of payload.plannedPurchases) {
+      if (!item || typeof item.name !== 'string' || typeof item.date !== 'string') {
+        throw new Error('Backup has an invalid planned purchase.');
+      }
+      const majorOrCents = Number(item.amount) || 0;
+      plannedPurchases.push({
+        id: Number(item.id),
+        name: item.name,
+        amount: asCents ? majorOrCents : toCents(majorOrCents),
+        date: item.date,
+        note: item.note ?? '',
+        created_at: item.created_at || new Date().toISOString(),
+      });
+    }
+  }
+
   const settings = { ...(payload.settings as Record<string, string>) };
   if (!asCents && settings.monthly_income != null) {
     const major = Number(settings.monthly_income);
@@ -164,13 +188,14 @@ export function parseBackupPayload(raw: string): BackupPayload {
   settings.money_as_cents = '1';
 
   return {
-    version: 5,
+    version: 6,
     exportedAt: typeof payload.exportedAt === 'string' ? payload.exportedAt : new Date().toISOString(),
     settings,
     wallets,
     incomeSources,
     categories,
     transactions,
+    plannedPurchases,
   };
 }
 
@@ -181,11 +206,12 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
   await db.withTransactionAsync(async () => {
     await db.execAsync(`
       DELETE FROM transactions;
+      DELETE FROM planned_purchases;
       DELETE FROM categories;
       DELETE FROM wallets;
       DELETE FROM income_sources;
       DELETE FROM settings;
-      DELETE FROM sqlite_sequence WHERE name IN ('transactions', 'categories', 'wallets', 'income_sources');
+      DELETE FROM sqlite_sequence WHERE name IN ('transactions', 'planned_purchases', 'categories', 'wallets', 'income_sources');
     `);
 
     for (const [key, value] of Object.entries(payload.settings)) {
@@ -271,6 +297,19 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
         tx.wallet_id && tx.wallet_id > 0 ? tx.wallet_id : mainId,
         tx.kind === 'transfer' && tx.to_wallet_id && tx.to_wallet_id > 0 ? tx.to_wallet_id : null,
         tx.kind === 'income' ? tx.income_source ?? '' : '',
+      );
+    }
+
+    for (const item of payload.plannedPurchases ?? []) {
+      await db.runAsync(
+        `INSERT INTO planned_purchases (id, name, amount, date, note, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        item.id,
+        item.name,
+        item.amount,
+        item.date,
+        item.note ?? '',
+        item.created_at || new Date().toISOString(),
       );
     }
   });

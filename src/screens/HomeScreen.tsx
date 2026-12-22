@@ -169,6 +169,14 @@ export function HomeScreen() {
             onPress={() => navigation.navigate('Review')}
           />
         </View>
+        <View className="flex-row gap-3">
+          <HomeTile
+            title="Planned purchases"
+            subtitle="Things you plan to buy"
+            icon="cart-outline"
+            onPress={() => navigation.navigate('PlannedPurchases')}
+          />
+        </View>
       </View>
 
       {needsIncome ? (

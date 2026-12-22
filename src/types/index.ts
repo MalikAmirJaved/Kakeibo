@@ -56,10 +56,20 @@ export type TransactionWithCategory = Transaction & {
 };
 
 
+export type PlannedPurchase = {
+  id: number;
+  name: string;
+  amount: number;
+  date: string;
+  note: string;
+  created_at: string;
+};
+
 export type AppSettings = {
   currency: string;
   /** @deprecated Prefer logged income entries; kept for backup compatibility. */
   monthlyIncome: number;
   selectedWalletId: number | null;
+  appLockEnabled: boolean;
 };
 

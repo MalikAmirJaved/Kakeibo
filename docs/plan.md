@@ -64,6 +64,16 @@ v1 complete: tabs + edit modal, SQLite, expenses, budgets, custom categories, re
 - [x] Extra wallets connected to Main; Budgets manage + Home/Add switch
 - [x] Transactions carry wallet_id; overall totals = all wallets
 
+### M6 — Planned purchases
+
+- [x] Store planned buys with name, price, date, and note
+- [x] Home link, list, add / edit / delete; backup includes planned purchases
+
+### M7 — App lock
+
+- [x] Optional native phone lock (fingerprint, face, PIN, pattern)
+- [x] Lock immediately when the app goes to the background
+
 ## Open questions
 
 - (none for v1)
