@@ -77,5 +77,6 @@ export type AppSettings = {
   monthlyIncome: number;
   selectedWalletId: number | null;
   appLockEnabled: boolean;
+  hideMoney: boolean;
 };
 

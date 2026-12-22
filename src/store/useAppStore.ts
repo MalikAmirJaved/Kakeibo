@@ -10,6 +10,7 @@ import {
   getSettings,
   setAppLockEnabled,
   setCurrency,
+  setHideMoney,
   setMonthlyIncome,
   setSetting,
 } from '@/db/settings';
@@ -112,6 +113,7 @@ type AppState = {
   saveMonthlyIncome: (amount: number) => Promise<void>;
   saveCurrency: (currency: string) => Promise<void>;
   saveAppLockEnabled: (enabled: boolean) => Promise<void>;
+  saveHideMoney: (hidden: boolean) => Promise<void>;
 };
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -127,7 +129,13 @@ export const useAppStore = create<AppState>((set, get) => ({
   spentByCategory: {},
   monthSpent: 0,
   monthIncome: 0,
-  settings: { currency: 'PKR', monthlyIncome: 0, selectedWalletId: null, appLockEnabled: false },
+  settings: {
+    currency: 'PKR',
+    monthlyIncome: 0,
+    selectedWalletId: null,
+    appLockEnabled: false,
+    hideMoney: false,
+  },
 
 
   init: async () => {
@@ -331,5 +339,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   saveAppLockEnabled: async (enabled) => {
     await setAppLockEnabled(enabled);
     await get().refresh();
+  },
+
+  saveHideMoney: async (hidden) => {
+    await setHideMoney(hidden);
+    set({ settings: { ...get().settings, hideMoney: hidden } });
   },
 }));

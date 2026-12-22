@@ -1,3 +1,4 @@
+import { HideMoneyButton } from '@/components/HideMoneyButton';
 import { useAppStore } from '@/store/useAppStore';
 
 import { ReactNode, useState } from 'react';
@@ -15,6 +16,8 @@ type Props = {
   pullToRefresh?: boolean;
   /** Custom reload; defaults to store refresh. */
   onRefresh?: () => Promise<void>;
+  /** Header eye button. Default true. */
+  showHideMoney?: boolean;
 };
 
 export function Screen({
@@ -26,6 +29,7 @@ export function Screen({
   floatingAction,
   pullToRefresh = true,
   onRefresh,
+  showHideMoney = true,
 }: Props) {
   const storeRefresh = useAppStore((state) => state.refresh);
   const [refreshing, setRefreshing] = useState(false);
@@ -77,7 +81,10 @@ export function Screen({
           <Text className="text-2xl font-bold text-stone-900">{title}</Text>
           {subtitle ? <Text className="text-sm text-stone-500">{subtitle}</Text> : null}
         </View>
-        {right}
+        <View className="flex-row items-center gap-2">
+          {showHideMoney ? <HideMoneyButton /> : null}
+          {right}
+        </View>
       </View>
       <View style={styles.bodyWrap}>
         {body}

@@ -37,7 +37,7 @@ Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`
 
 | Screen | Job |
 |--------|-----|
-| Home | Month summary for the selected wallet (Main = all); + adds expense; Add income sheet |
+| Home | Month summary for the selected wallet (Main = all); eye button hides money; + adds expense; Add income sheet |
 | Add entry | Bottom sheet with Expense / Income / Transfer tabs (Expense default; + opens it) |
 | Money log (History) | Date range + filters: type, wallet, spend type, category, where-from |
 | Month review | Date range summary + spend-by-type bars |
@@ -125,7 +125,7 @@ Planning only — these rows do not change income, spent, or wallet balances.
 
 | Field | Type | Notes |
 |-------|------|-------|
-| key | text PK | e.g. `currency`, `monthly_income`, `month_start_day`, `app_lock_enabled` |
+| key | text PK | e.g. `currency`, `monthly_income`, `month_start_day`, `app_lock_enabled`, `hide_money` |
 | value | text | Store as string; parse in app |
 
 

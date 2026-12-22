@@ -19,6 +19,17 @@ export function fromCents(cents: number): number {
   return cents / 100;
 }
 
+export const HIDDEN_MONEY = '••••••';
+
+export function formatMoneyDisplay(
+  amount: number,
+  currency = 'PKR',
+  hidden = false,
+): string {
+  if (hidden) return HIDDEN_MONEY;
+  return formatMoney(amount, currency);
+}
+
 export function formatMoney(amount: number, currency = 'PKR'): string {
   try {
     return new Intl.NumberFormat(undefined, {

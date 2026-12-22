@@ -74,6 +74,7 @@ v1 complete: tabs + edit modal, SQLite, expenses, budgets, custom categories, re
 
 - [x] Optional native phone lock (fingerprint, face, PIN, pattern)
 - [x] Lock immediately when the app goes to the background
+- [x] Hide money with the eye button; reveal with phone lock; requires app lock
 
 ## Open questions
 

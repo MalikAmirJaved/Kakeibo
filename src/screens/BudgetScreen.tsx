@@ -5,6 +5,7 @@ import { Screen } from '@/components/Screen';
 import { WalletFormModal } from '@/components/WalletFormModal';
 import { CATEGORY_TYPE_LABELS } from '@/constants/categories';
 import { getWalletBalance } from '@/db/wallets';
+import { useDisplayMoney } from '@/hooks/useDisplayMoney';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import type { Category, CategoryType, Wallet } from '@/types';
@@ -12,7 +13,6 @@ import { canUseDeviceLock, promptDeviceUnlock } from '@/utils/appLock';
 import { extraWallets } from '@/utils/wallets';
 import { exportBackupFile, importBackupFile } from '@/utils/backupFiles';
 import { categoryDisplayName } from '@/utils/categories';
-import { formatMoney } from '@/utils/money';
 import { validateCurrencyCode } from '@/utils/validation';
 
 import { useNavigation } from '@react-navigation/native';
@@ -48,6 +48,7 @@ export function BudgetScreen() {
     refresh,
     monthIncome,
   } = useAppStore();
+  const { money } = useDisplayMoney();
 
   const [currencyText, setCurrencyText] = useState(settings.currency);
   const [currencyError, setCurrencyError] = useState<string | undefined>();
@@ -211,7 +212,7 @@ export function BudgetScreen() {
       <View className="gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4">
         <Text className="text-base font-semibold text-emerald-950">Income this month</Text>
         <Text className="text-2xl font-bold text-emerald-950">
-          {formatMoney(monthIncome, settings.currency)}
+          {money(monthIncome)}
         </Text>
         <Text className="text-sm leading-5 text-emerald-900">
           Add each paycheck or payment from Home → Add income (same idea as expenses).
@@ -377,7 +378,7 @@ export function BudgetScreen() {
             <Text className="mt-1 text-sm text-stone-500">
               Total planned:{' '}
               <Text className="font-medium text-stone-800">
-                {formatMoney(totalLimit, settings.currency)}
+                {money(totalLimit)}
               </Text>
             </Text>
           </View>
@@ -428,9 +429,9 @@ export function BudgetScreen() {
                 <Text
                   className={`mt-3 text-sm font-medium ${over ? 'text-rose-700' : 'text-stone-700'}`}
                 >
-                  Spent {formatMoney(spent, settings.currency)}
+                  Spent {money(spent)}
                   {'  ·  '}
-                  Limit {formatMoney(category.budget_amount, settings.currency)}
+                  Limit {money(category.budget_amount)}
                   {over ? '  ·  Over' : ''}
                 </Text>
               </Pressable>

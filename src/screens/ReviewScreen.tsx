@@ -9,10 +9,10 @@ import {
   getTotalSpentInRange,
   listTransactionsInRange,
 } from '@/db/transactions';
+import { useDisplayMoney } from '@/hooks/useDisplayMoney';
 import { useAppStore } from '@/store/useAppStore';
 import type { CategoryType, TransactionWithCategory } from '@/types';
 import { defaultMonthDateRange } from '@/utils/dates';
-import { formatMoney } from '@/utils/money';
 
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
@@ -22,6 +22,7 @@ const TYPE_ORDER: CategoryType[] = ['needs', 'wants', 'culture', 'unexpected'];
 
 export function ReviewScreen() {
   const { categories, settings, refresh } = useAppStore();
+  const { hidden, money } = useDisplayMoney();
   const initialRange = defaultMonthDateRange();
   const [from, setFrom] = useState(initialRange.from);
   const [to, setTo] = useState(initialRange.to);
@@ -82,13 +83,13 @@ export function ReviewScreen() {
       <View className="gap-2 rounded-2xl bg-stone-900 px-4 py-4">
         <Text className="text-sm text-stone-300">Total spent</Text>
         <Text className="text-3xl font-bold text-white">
-          {formatMoney(totalSpent, settings.currency)}
+          {money(totalSpent)}
         </Text>
 
         <Text className="text-sm text-stone-300">
-          Income {formatMoney(totalIncome, settings.currency)} ·{' '}
-          <Text className={leftover >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
-            {formatMoney(leftover, settings.currency)} left
+          Income {money(totalIncome)} ·{' '}
+          <Text className={hidden || leftover >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
+            {money(leftover)} left
           </Text>
         </Text>
         <Text className="text-sm text-stone-400">
@@ -114,8 +115,8 @@ export function ReviewScreen() {
                   {CATEGORY_TYPE_LABELS[row.type]}
                 </Text>
                 <Text className={`text-sm font-medium ${over ? 'text-rose-700' : 'text-stone-700'}`}>
-                  {formatMoney(row.spent, settings.currency)}
-                  {row.budget > 0 ? ` / ${formatMoney(row.budget, settings.currency)}` : ''}
+                  {money(row.spent)}
+                  {row.budget > 0 ? ` / ${money(row.budget)}` : ''}
                 </Text>
               </View>
               <Text className="mt-1 text-xs text-stone-500">

@@ -1,5 +1,5 @@
 import type { PlannedPurchase, PlannedPurchaseStatus } from '@/types';
-import { formatMoney } from '@/utils/money';
+import { formatMoney, HIDDEN_MONEY } from '@/utils/money';
 
 export const PLANNED_PURCHASE_STATUSES: {
   id: PlannedPurchaseStatus;
@@ -23,7 +23,9 @@ export function formatPlannedPrice(
   amount: number,
   amountMax: number,
   currency: string,
+  hidden = false,
 ): string {
+  if (hidden) return HIDDEN_MONEY;
   const low = Math.min(amount, amountMax);
   const high = Math.max(amount, amountMax);
   if (low === high) return formatMoney(low, currency);

@@ -42,6 +42,7 @@ Classic category groups: **Needs**, **Wants**, **Culture**, **Unexpected**.
 - Home balance follows the selected wallet; Main shows all wallets
 - Planned purchases: name, price range, date, status, and note for things you plan to buy
 - Optional app lock with the phone fingerprint, face, PIN, or pattern; locks immediately when leaving the app
+- Hide money with the eye button; showing amounts again needs the phone lock, and hiding needs app lock turned on
 - Local JSON export / import (device only)
 
 

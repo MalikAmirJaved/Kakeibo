@@ -2,12 +2,11 @@ import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
 import { chipClassName } from '@/components/formStyles';
 import { listPlannedPurchases } from '@/db/plannedPurchases';
+import { useDisplayMoney } from '@/hooks/useDisplayMoney';
 import type { RootStackParamList } from '@/navigation/types';
-import { useAppStore } from '@/store/useAppStore';
 import type { PlannedPurchase, PlannedPurchaseStatus } from '@/types';
 import { formatEntryWhen } from '@/utils/dates';
 import {
-  formatPlannedPrice,
   plannedPriceTotals,
   plannedPurchaseStatusLabel,
   PLANNED_PURCHASE_STATUSES,
@@ -27,7 +26,7 @@ const STATUS_FILTERS: { id: StatusFilter; label: string }[] = [
 
 export function PlannedPurchasesScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { settings } = useAppStore();
+  const { plannedPrice } = useDisplayMoney();
   const [items, setItems] = useState<PlannedPurchase[]>([]);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
 
@@ -97,7 +96,7 @@ export function PlannedPurchasesScreen() {
         <View className="rounded-2xl bg-stone-900 px-4 py-4">
           <Text className="text-sm text-stone-300">Still planned</Text>
           <Text className="mt-1 text-3xl font-bold text-white">
-            {formatPlannedPrice(totals.min, totals.max, settings.currency)}
+            {plannedPrice(totals.min, totals.max)}
           </Text>
           <Text className="mt-1 text-sm text-stone-400">
             {plannedItems.length} item{plannedItems.length === 1 ? '' : 's'}
@@ -127,12 +126,12 @@ export function PlannedPurchasesScreen() {
               navigation.navigate('PlannedPurchaseForm', { purchaseId: item.id })
             }
             accessibilityRole="button"
-            accessibilityLabel={`Edit ${item.name}, ${formatPlannedPrice(item.amount, item.amount_max, settings.currency)}, ${plannedPurchaseStatusLabel(item.status)}`}
+            accessibilityLabel={`Edit ${item.name}, ${plannedPrice(item.amount, item.amount_max)}, ${plannedPurchaseStatusLabel(item.status)}`}
             className="rounded-2xl bg-white px-4 py-3 active:bg-stone-50"
           >
             <Text className="text-base font-semibold text-stone-900">{item.name}</Text>
             <Text className="mt-1 text-base font-semibold text-stone-900">
-              {formatPlannedPrice(item.amount, item.amount_max, settings.currency)}
+              {plannedPrice(item.amount, item.amount_max)}
             </Text>
             <Text className="mt-0.5 text-xs text-stone-500">
               {plannedPurchaseStatusLabel(item.status)} · {formatEntryWhen(item.date)}

@@ -1,6 +1,6 @@
 import { CATEGORY_TYPE_LABELS } from '@/constants/categories';
+import { useDisplayMoney } from '@/hooks/useDisplayMoney';
 import type { CategoryType } from '@/types';
-import { formatMoney } from '@/utils/money';
 import { Text, View } from 'react-native';
 
 const TYPE_BAR_COLORS: Record<CategoryType, string> = {
@@ -20,7 +20,8 @@ type Props = {
   currency: string;
 };
 
-export function SpendBarChart({ rows, currency }: Props) {
+export function SpendBarChart({ rows }: Props) {
+  const { money } = useDisplayMoney();
   const max = Math.max(...rows.map((row) => row.spent), 0);
 
   if (max <= 0) {
@@ -38,7 +39,7 @@ export function SpendBarChart({ rows, currency }: Props) {
               <Text className="text-sm font-medium text-stone-800">
                 {CATEGORY_TYPE_LABELS[row.type]}
               </Text>
-              <Text className="text-sm text-stone-600">{formatMoney(row.spent, currency)}</Text>
+              <Text className="text-sm text-stone-600">{money(row.spent)}</Text>
             </View>
             <View className="h-3 overflow-hidden rounded-full bg-stone-100">
               <View

@@ -1,7 +1,9 @@
 import { EmptyState } from '@/components/EmptyState';
+import { HideMoneyButton } from '@/components/HideMoneyButton';
 import { HomeTile } from '@/components/HomeTile';
 import { Screen } from '@/components/Screen';
 import { chipClassName } from '@/components/formStyles';
+import { useDisplayMoney } from '@/hooks/useDisplayMoney';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import { formatEntryWhen } from '@/utils/dates';
@@ -11,7 +13,6 @@ import {
   entryKindLabel,
   entryTitle,
 } from '@/utils/entries';
-import { formatMoney } from '@/utils/money';
 import { summarizeMonthForWallet, transactionTouchesWallet } from '@/utils/wallets';
 
 import { useNavigation } from '@react-navigation/native';
@@ -21,12 +22,12 @@ import { Pressable, Text, View } from 'react-native';
 export function HomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const {
-    settings,
     transactions,
     wallets,
     selectedWalletId,
     setSelectedWalletId,
   } = useAppStore();
+  const { hidden, money } = useDisplayMoney();
 
   const mainWallet =
     wallets.find((w) => Number(w.is_main) === 1) ??
@@ -52,6 +53,7 @@ export function HomeScreen() {
     <Screen
       title="Kakeibo"
       subtitle="This month at a glance"
+      showHideMoney={false}
       floatingAction={
         <Pressable
           onPress={() => navigation.navigate('Add')}
@@ -98,26 +100,29 @@ export function HomeScreen() {
 
       <View className="overflow-hidden rounded-3xl bg-stone-900">
         <View className="px-5 pb-4 pt-5">
-          <Text className="text-xs font-medium uppercase tracking-wide text-stone-400">
-            {viewingMain ? 'Balance · all wallets' : `Balance · ${wallets.find((w) => Number(w.id) === Number(selectedWalletId))?.name ?? 'wallet'}`}
-          </Text>
+          <View className="flex-row items-start justify-between gap-3">
+            <Text className="flex-1 text-xs font-medium uppercase tracking-wide text-stone-400">
+              {viewingMain ? 'Balance · all wallets' : `Balance · ${wallets.find((w) => Number(w.id) === Number(selectedWalletId))?.name ?? 'wallet'}`}
+            </Text>
+            <HideMoneyButton light />
+          </View>
 
           {showSpentOnly ? (
             <>
               <Text className="mt-2 text-3xl font-bold text-white">
-                {formatMoney(monthSpent, settings.currency)}
+                {money(monthSpent)}
               </Text>
               <Text className="mt-1 text-sm text-stone-400">Spent so far · add income to compare</Text>
             </>
           ) : (
             <>
               <Text
-                className={`mt-2 text-3xl font-bold ${left >= 0 ? 'text-white' : 'text-rose-300'}`}
+                className={`mt-2 text-3xl font-bold ${hidden || left >= 0 ? 'text-white' : 'text-rose-300'}`}
               >
-                {formatMoney(left, settings.currency)}
+                {money(left)}
               </Text>
               <Text className="mt-1 text-sm text-stone-400">
-                {left >= 0 ? 'Left after spending' : 'Overspent this month'}
+                {hidden ? 'Money is hidden' : left >= 0 ? 'Left after spending' : 'Overspent this month'}
               </Text>
             </>
           )}
@@ -127,13 +132,13 @@ export function HomeScreen() {
           <View className="flex-1 border-r border-stone-800 px-5 py-3.5">
             <Text className="text-xs text-stone-400">Income</Text>
             <Text className="mt-1 text-base font-semibold text-emerald-300">
-              {formatMoney(monthIncome, settings.currency)}
+              {money(monthIncome)}
             </Text>
           </View>
           <View className="flex-1 px-5 py-3.5">
             <Text className="text-xs text-stone-400">Spent</Text>
             <Text className="mt-1 text-base font-semibold text-white">
-              {formatMoney(monthSpent, settings.currency)}
+              {money(monthSpent)}
             </Text>
           </View>
         </View>
@@ -253,8 +258,8 @@ export function HomeScreen() {
                   <Text
                     className={`text-base font-semibold ${entryAmountClass(item, viewingWalletId)}`}
                   >
-                    {entryAmountPrefix(item, viewingWalletId)}
-                    {formatMoney(item.amount, settings.currency)}
+                    {hidden ? '' : entryAmountPrefix(item, viewingWalletId)}
+                    {money(item.amount)}
                   </Text>
                 </Pressable>
               );

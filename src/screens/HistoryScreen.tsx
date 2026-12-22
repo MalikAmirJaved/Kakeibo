@@ -3,6 +3,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { Screen } from '@/components/Screen';
 import { chipClassName } from '@/components/formStyles';
 import { listTransactionsInRange } from '@/db/transactions';
+import { useDisplayMoney } from '@/hooks/useDisplayMoney';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import type { CategoryType, TransactionKind, TransactionWithCategory } from '@/types';
@@ -13,7 +14,6 @@ import {
   entryKindLabel,
   entryTitle,
 } from '@/utils/entries';
-import { formatMoney } from '@/utils/money';
 import { transactionTouchesWallet } from '@/utils/wallets';
 
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -64,13 +64,13 @@ function FilterChip({
 export function HistoryScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const {
-    settings,
     removeTransaction,
     wallets,
     categories,
     incomeSources,
     refresh,
   } = useAppStore();
+  const { hidden, money } = useDisplayMoney();
 
   const initialRange = defaultMonthDateRange();
   const [from, setFrom] = useState(initialRange.from);
@@ -343,7 +343,7 @@ export function HistoryScreen() {
               }
               onLongPress={() => onDelete(item.id, item.kind)}
               accessibilityRole="button"
-              accessibilityLabel={`Edit ${entryTitle(item)}, ${formatMoney(item.amount, settings.currency)}`}
+              accessibilityLabel={`Edit ${entryTitle(item)}, ${money(item.amount)}`}
               accessibilityHint="Long press to delete"
               className="rounded-2xl bg-white px-4 py-3 active:bg-stone-50"
             >
@@ -364,8 +364,8 @@ export function HistoryScreen() {
                 <Text
                   className={`text-base font-semibold ${entryAmountClass(item, viewingWalletId)}`}
                 >
-                  {entryAmountPrefix(item, viewingWalletId)}
-                  {formatMoney(item.amount, settings.currency)}
+                  {hidden ? '' : entryAmountPrefix(item, viewingWalletId)}
+                  {money(item.amount)}
                 </Text>
               </View>
             </Pressable>

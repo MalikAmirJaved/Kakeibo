@@ -16,6 +16,7 @@ export async function getSettings(): Promise<AppSettings> {
     monthlyIncome: fromCents(Number(map.monthly_income ?? '0') || 0),
     selectedWalletId,
     appLockEnabled: map.app_lock_enabled === '1',
+    hideMoney: map.app_lock_enabled === '1' && map.hide_money === '1',
   };
 }
 
@@ -40,4 +41,11 @@ export async function setCurrency(currency: string): Promise<void> {
 
 export async function setAppLockEnabled(enabled: boolean): Promise<void> {
   await setSetting('app_lock_enabled', enabled ? '1' : '0');
+  if (!enabled) {
+    await setSetting('hide_money', '0');
+  }
+}
+
+export async function setHideMoney(hidden: boolean): Promise<void> {
+  await setSetting('hide_money', hidden ? '1' : '0');
 }
