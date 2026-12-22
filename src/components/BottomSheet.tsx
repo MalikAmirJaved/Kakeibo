@@ -21,9 +21,10 @@ type Props = {
   onClose: () => void;
   children: ReactNode;
   right?: ReactNode;
+  closable?: boolean;
 };
 
-export function BottomSheet({ title, subtitle, onClose, children, right }: Props) {
+export function BottomSheet({ title, subtitle, onClose, children, right, closable = true }: Props) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const refresh = useAppStore((state) => state.refresh);
@@ -61,7 +62,7 @@ export function BottomSheet({ title, subtitle, onClose, children, right }: Props
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Dismiss"
-        onPress={onClose}
+        onPress={closable ? onClose : undefined}
         style={styles.backdrop}
       />
       <KeyboardAvoidingView
@@ -92,16 +93,17 @@ export function BottomSheet({ title, subtitle, onClose, children, right }: Props
               <Text className="text-xl font-bold text-stone-900">{title}</Text>
               {subtitle ? <Text className="text-sm text-stone-500">{subtitle}</Text> : null}
             </View>
-            {right ?? (
-              <Pressable
-                onPress={onClose}
-                accessibilityRole="button"
-                accessibilityLabel="Close"
-                className="rounded-lg bg-white px-3 py-2"
-              >
-                <Text className="text-sm font-medium text-stone-800">Close</Text>
-              </Pressable>
-            )}
+            {right ??
+              (closable ? (
+                <Pressable
+                  onPress={onClose}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close"
+                  className="rounded-lg bg-white px-3 py-2"
+                >
+                  <Text className="text-sm font-medium text-stone-800">Close</Text>
+                </Pressable>
+              ) : null)}
           </View>
 
           <ScrollView

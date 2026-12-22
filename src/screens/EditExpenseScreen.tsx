@@ -10,6 +10,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { normalizeDateTime } from '@/utils/dates';
 import { sanitizeMoneyInput } from '@/utils/money';
 import { validateAmount, validateDateTime } from '@/utils/validation';
+import { walletsForEntry } from '@/utils/wallets';
 
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
@@ -169,7 +170,7 @@ export function EditExpenseScreen({ navigation, route }: Props) {
       </View>
 
       <WalletPicker
-        wallets={wallets}
+        wallets={walletsForEntry(wallets, walletId)}
         value={walletId}
         error={walletError}
         onChange={(id) => {

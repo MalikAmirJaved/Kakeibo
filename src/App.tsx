@@ -1,6 +1,8 @@
 import '@/global.css';
+import { WalletFormModal } from '@/components/WalletFormModal';
 import { RootNavigator } from '@/navigation/RootNavigator';
 import { useAppStore } from '@/store/useAppStore';
+import { extraWallets } from '@/utils/wallets';
 import { NavigationContainer } from '@react-navigation/native';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -11,7 +13,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 SplashScreen.preventAutoHideAsync();
 
 export default function App() {
-  const { ready, loading, error, init } = useAppStore();
+  const { ready, loading, error, init, wallets, addWallet, setSelectedWalletId } = useAppStore();
+  const needsExtraWallet = ready && extraWallets(wallets).length === 0;
 
   useEffect(() => {
     void init();
@@ -54,6 +57,16 @@ export default function App() {
     <SafeAreaProvider>
       <NavigationContainer>
         <RootNavigator />
+        <WalletFormModal
+          visible={needsExtraWallet}
+          mode="add"
+          closable={false}
+          onClose={() => undefined}
+          onSubmit={async (name) => {
+            const id = await addWallet(name);
+            await setSelectedWalletId(id);
+          }}
+        />
         <StatusBar style="dark" />
       </NavigationContainer>
     </SafeAreaProvider>

@@ -12,7 +12,7 @@ import {
   entryTitle,
 } from '@/utils/entries';
 import { formatMoney } from '@/utils/money';
-import { transactionTouchesWallet } from '@/utils/wallets';
+import { summarizeMonthForWallet, transactionTouchesWallet } from '@/utils/wallets';
 
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -21,8 +21,6 @@ import { Pressable, Text, View } from 'react-native';
 export function HomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const {
-    monthSpent,
-    monthIncome,
     settings,
     transactions,
     wallets,
@@ -30,8 +28,6 @@ export function HomeScreen() {
     setSelectedWalletId,
   } = useAppStore();
 
-  const left = monthIncome - monthSpent;
-  const needsIncome = monthIncome <= 0;
   const mainWallet =
     wallets.find((w) => Number(w.is_main) === 1) ??
     wallets.find((w) => w.parent_id == null) ??
@@ -40,9 +36,14 @@ export function HomeScreen() {
   const viewingMain =
     mainWallet != null &&
     (selectedWalletId == null || Number(selectedWalletId) === Number(mainWallet.id));
+  const viewingWalletId = viewingMain ? null : selectedWalletId;
   const scoped = viewingMain
     ? transactions
     : transactions.filter((item) => transactionTouchesWallet(item, Number(selectedWalletId)));
+  const { income: monthIncome, spent: monthSpent, transferIn, transferOut, left } =
+    summarizeMonthForWallet(transactions, viewingWalletId);
+  const needsIncome = monthIncome <= 0;
+  const showSpentOnly = needsIncome && transferIn === 0 && transferOut === 0;
   const latest = scoped.slice(0, 10);
   const hasMore = scoped.length > 10;
 
@@ -101,7 +102,7 @@ export function HomeScreen() {
             {viewingMain ? 'Balance · all wallets' : `Balance · ${wallets.find((w) => Number(w.id) === Number(selectedWalletId))?.name ?? 'wallet'}`}
           </Text>
 
-          {needsIncome ? (
+          {showSpentOnly ? (
             <>
               <Text className="mt-2 text-3xl font-bold text-white">
                 {formatMoney(monthSpent, settings.currency)}

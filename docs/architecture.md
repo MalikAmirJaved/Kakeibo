@@ -37,7 +37,7 @@ Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`
 
 | Screen | Job |
 |--------|-----|
-| Home | Month summary + links; + adds expense; Add income sheet |
+| Home | Month summary for the selected wallet (Main = all); + adds expense; Add income sheet |
 | Add entry | Bottom sheet with Expense / Income / Transfer tabs (Expense default; + opens it) |
 | Money log (History) | Date range + filters: type, wallet, spend type, category, where-from |
 | Month review | Date range summary + spend-by-type bars |
@@ -47,7 +47,7 @@ Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`
 
 ### `wallets`
 
-Seeded **Main** wallet (`is_main = 1`) is overall truth for Home/Review totals (sum of all wallets). Extra wallets always have `parent_id = Main`. Main name cannot be renamed or deleted. Each transaction has `wallet_id`.
+Seeded **Main** wallet (`is_main = 1`) is overall truth for Home/Review totals (sum of all wallets). Extra wallets always have `parent_id = Main`. Main name cannot be renamed or deleted. The app asks for an extra wallet on first launch and keeps that sheet open until one exists. The last extra wallet cannot be deleted. New expenses and income use extra wallets only. Each transaction has `wallet_id`.
 
 | Field | Type | Notes |
 |-------|------|-------|
@@ -82,7 +82,7 @@ All categories live in SQLite. Defaults are seeded on launch (missing names only
 | amount | integer | Always positive **cents** (×100); UI converts |
 | kind | text | `expense`, `income`, or `transfer` |
 | category_id | integer FK | Nullable; used for expenses |
-| wallet_id | integer FK | Required; defaults to Main. Transfer source wallet. |
+| wallet_id | integer FK | Required. New expenses/income use an extra wallet. Transfer source wallet. |
 | to_wallet_id | integer FK nullable | Transfer destination. Null for income and expenses. |
 | income_source | text | Income “where from”; empty for expenses |
 | note | text | Optional note (expense, income, or transfer) |

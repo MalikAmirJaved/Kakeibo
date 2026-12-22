@@ -5,6 +5,50 @@ export function extraWallets(wallets: Wallet[]): Wallet[] {
   return wallets.filter((wallet) => Number(wallet.is_main) !== 1);
 }
 
+/** Extra wallets for logging; keep Main only when editing an older Main entry. */
+export function walletsForEntry(wallets: Wallet[], currentWalletId?: number | null): Wallet[] {
+  const extras = extraWallets(wallets);
+  if (currentWalletId == null) return extras;
+  const current = wallets.find((wallet) => Number(wallet.id) === Number(currentWalletId));
+  if (current && Number(current.is_main) === 1) return [current, ...extras];
+  return extras;
+}
+
+export function summarizeMonthForWallet(
+  transactions: TransactionWithCategory[],
+  walletId: number | null,
+): { income: number; spent: number; transferIn: number; transferOut: number; left: number } {
+  let income = 0;
+  let spent = 0;
+  let transferIn = 0;
+  let transferOut = 0;
+
+  for (const item of transactions) {
+    if (walletId != null && !transactionTouchesWallet(item, walletId)) continue;
+
+    if (item.kind === 'income') {
+      if (walletId == null || Number(item.wallet_id) === Number(walletId)) income += item.amount;
+      continue;
+    }
+    if (item.kind === 'expense') {
+      if (walletId == null || Number(item.wallet_id) === Number(walletId)) spent += item.amount;
+      continue;
+    }
+    if (item.kind === 'transfer' && walletId != null) {
+      if (Number(item.to_wallet_id) === Number(walletId)) transferIn += item.amount;
+      else if (Number(item.wallet_id) === Number(walletId)) transferOut += item.amount;
+    }
+  }
+
+  return {
+    income,
+    spent,
+    transferIn,
+    transferOut,
+    left: income - spent + transferIn - transferOut,
+  };
+}
+
 export function isExtraWallet(wallet: Wallet | undefined | null): boolean {
   return wallet != null && Number(wallet.is_main) !== 1;
 }

@@ -86,6 +86,13 @@ export async function deleteWallet(id: number): Promise<void> {
   if (!wallet) throw new Error('Wallet not found');
   if (wallet.is_main === 1) throw new Error('Main wallet cannot be deleted');
 
+  const extraCount = await db.getFirstAsync<{ n: number }>(
+    'SELECT COUNT(*) as n FROM wallets WHERE is_main = 0',
+  );
+  if ((extraCount?.n ?? 0) <= 1) {
+    throw new Error('Keep at least one extra wallet');
+  }
+
   const main = await ensureMainWallet();
   await db.withTransactionAsync(async () => {
     await db.runAsync(

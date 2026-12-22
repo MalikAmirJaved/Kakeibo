@@ -7,6 +7,7 @@ import { CATEGORY_TYPE_LABELS } from '@/constants/categories';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import type { Category, CategoryType, Wallet } from '@/types';
+import { extraWallets } from '@/utils/wallets';
 import { exportBackupFile, importBackupFile } from '@/utils/backupFiles';
 import { categoryDisplayName } from '@/utils/categories';
 import { formatMoney } from '@/utils/money';
@@ -431,8 +432,9 @@ export function BudgetScreen() {
           }
           await addWallet(name);
         }}
+        canDelete={extraWallets(wallets).length > 1}
         onDelete={
-          walletEditor.mode === 'edit'
+          walletEditor.mode === 'edit' && extraWallets(wallets).length > 1
             ? () => confirmDeleteWallet(walletEditor.wallet)
             : undefined
         }

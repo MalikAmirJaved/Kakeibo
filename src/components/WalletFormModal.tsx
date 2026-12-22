@@ -12,6 +12,8 @@ type Props = {
   onClose: () => void;
   onSubmit: (name: string) => Promise<void>;
   onDelete?: () => void;
+  closable?: boolean;
+  canDelete?: boolean;
 };
 
 export function WalletFormModal({
@@ -21,6 +23,8 @@ export function WalletFormModal({
   onClose,
   onSubmit,
   onDelete,
+  closable = true,
+  canDelete = true,
 }: Props) {
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState<string | undefined>();
@@ -42,7 +46,7 @@ export function WalletFormModal({
     try {
       setSaving(true);
       await onSubmit(name.trim());
-      onClose();
+      if (closable) onClose();
     } catch (error) {
       Alert.alert('Could not save', error instanceof Error ? error.message : 'Try again.');
     } finally {
@@ -50,21 +54,25 @@ export function WalletFormModal({
     }
   };
 
+  const dismiss = () => {
+    if (closable) onClose();
+  };
+
   return (
     <Modal
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={onClose}
+      onRequestClose={dismiss}
       statusBarTranslucent
     >
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <BottomSheet
           title={mode === 'add' ? 'New wallet' : 'Edit wallet'}
-          subtitle="Connected to Main"
-          onClose={onClose}
+          subtitle={closable ? 'Connected to Main' : 'Add a wallet to start logging'}
+          onClose={dismiss}
+          closable={closable}
         >
-
           <View className="gap-2">
             <Text className={`text-sm font-medium ${nameError ? 'text-rose-700' : 'text-stone-700'}`}>
               Name
@@ -96,7 +104,7 @@ export function WalletFormModal({
             </Text>
           </Pressable>
 
-          {mode === 'edit' && onDelete ? (
+          {mode === 'edit' && onDelete && canDelete ? (
             <Pressable
               onPress={onDelete}
               accessibilityRole="button"

@@ -94,6 +94,7 @@ export async function createTransaction(input: {
   const db = await getDb();
   const walletId = await resolveWalletId(input.walletId);
   const kind = input.kind ?? 'expense';
+  await assertExtraWallet(walletId, 'Wallet');
   const incomeSource = kind === 'income' ? (input.incomeSource ?? '').trim() : '';
   await db.runAsync(
     `INSERT INTO transactions (amount, category_id, note, date, created_at, kind, wallet_id, to_wallet_id, income_source)

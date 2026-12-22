@@ -45,12 +45,13 @@ export function AddEntryScreen({ navigation, route }: Props) {
     settings,
   } = useAppStore();
 
-  const transferWallets = useMemo(() => extraWallets(wallets), [wallets]);
+  const entryWallets = useMemo(() => extraWallets(wallets), [wallets]);
+  const transferWallets = entryWallets;
 
   const [tab, setTab] = useState<TransactionKind>(initialTab);
   const [categoryId, setCategoryId] = useState<number | null>(categories[0]?.id ?? null);
   const [categoryError, setCategoryError] = useState<string | undefined>();
-  const [walletId, setWalletId] = useState<number | null>(selectedWalletId);
+  const [walletId, setWalletId] = useState<number | null>(null);
   const [walletError, setWalletError] = useState<string | undefined>();
   const [fromWalletId, setFromWalletId] = useState<number | null>(null);
   const [toWalletId, setToWalletId] = useState<number | null>(null);
@@ -94,12 +95,16 @@ export function AddEntryScreen({ navigation, route }: Props) {
   }, [categories, categoryId]);
 
   useEffect(() => {
-    if (walletId == null && selectedWalletId != null) {
-      setWalletId(selectedWalletId);
-    } else if (walletId == null && wallets[0]) {
-      setWalletId(wallets[0].id);
+    if (entryWallets.length === 0) {
+      setWalletId(null);
+      return;
     }
-  }, [selectedWalletId, wallets, walletId]);
+    setWalletId((current) => {
+      if (current != null && entryWallets.some((wallet) => wallet.id === current)) return current;
+      const selectedExtra = entryWallets.find((wallet) => wallet.id === selectedWalletId);
+      return selectedExtra?.id ?? entryWallets[0].id;
+    });
+  }, [entryWallets, selectedWalletId]);
 
   useEffect(() => {
     if (transferWallets.length === 0) {
@@ -336,7 +341,7 @@ export function AddEntryScreen({ navigation, route }: Props) {
         )
       ) : (
         <WalletPicker
-          wallets={wallets}
+          wallets={entryWallets}
           value={walletId}
           error={walletError}
           onChange={(id) => {
