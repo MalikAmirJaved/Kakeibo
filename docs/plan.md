@@ -66,8 +66,9 @@ v1 complete: tabs + edit modal, SQLite, expenses, budgets, custom categories, re
 
 ### M6 — Planned purchases
 
-- [x] Store planned buys with name, price, date, and note
+- [x] Store planned buys with name, price range, date, status, and note
 - [x] Home link, list, add / edit / delete; backup includes planned purchases
+- [x] Filter planned purchases by status; still-planned total uses the price range
 
 ### M7 — App lock
 

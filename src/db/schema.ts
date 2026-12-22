@@ -63,6 +63,8 @@ export async function migrate(): Promise<void> {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
       amount INTEGER NOT NULL,
+      amount_max INTEGER,
+      status TEXT NOT NULL DEFAULT 'planned',
       date TEXT NOT NULL,
       note TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL
@@ -91,6 +93,26 @@ export async function migrate(): Promise<void> {
   await migrateWallets();
   await migrateIncomeSources();
   await migrateTransfers();
+  await migratePlannedPurchases();
+}
+
+async function migratePlannedPurchases(): Promise<void> {
+  const db = await getDb();
+  const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(planned_purchases)');
+  const names = new Set(columns.map((column) => column.name));
+
+  if (!names.has('amount_max')) {
+    await db.execAsync('ALTER TABLE planned_purchases ADD COLUMN amount_max INTEGER');
+  }
+  await db.runAsync(
+    'UPDATE planned_purchases SET amount_max = amount WHERE amount_max IS NULL',
+  );
+
+  if (!names.has('status')) {
+    await db.execAsync(
+      `ALTER TABLE planned_purchases ADD COLUMN status TEXT NOT NULL DEFAULT 'planned'`,
+    );
+  }
 }
 
 async function migrateTransfers(): Promise<void> {

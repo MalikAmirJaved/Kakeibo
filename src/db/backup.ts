@@ -9,10 +9,11 @@ import type {
   Wallet,
 } from '@/types';
 import { toCents } from '@/utils/money';
+import { normalizePlannedPurchaseStatus } from '@/utils/plannedPurchases';
 
 export type BackupPayload = {
-  /** 1 = major; 2 = cents; 3 = +wallets; 4 = +income_sources; 5 = +transfers; 6 = +planned purchases */
-  version: 1 | 2 | 3 | 4 | 5 | 6;
+  /** 1 = major; 2 = cents; 3 = +wallets; 4 = +income_sources; 5 = +transfers; 6 = +planned purchases; 7 = +planned price range and status */
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   exportedAt: string;
   settings: Record<string, string>;
   wallets: Wallet[];
@@ -37,7 +38,7 @@ export async function buildBackupPayload(): Promise<BackupPayload> {
     ]);
 
   return {
-    version: 6,
+    version: 7,
     exportedAt: new Date().toISOString(),
     settings: Object.fromEntries(settingsRows.map((row) => [row.key, row.value])),
     wallets,
@@ -67,7 +68,8 @@ export function parseBackupPayload(raw: string): BackupPayload {
     payload.version !== 3 &&
     payload.version !== 4 &&
     payload.version !== 5 &&
-    payload.version !== 6
+    payload.version !== 6 &&
+    payload.version !== 7
   ) {
     throw new Error('Unsupported backup version.');
   }
@@ -169,10 +171,15 @@ export function parseBackupPayload(raw: string): BackupPayload {
         throw new Error('Backup has an invalid planned purchase.');
       }
       const majorOrCents = Number(item.amount) || 0;
+      const amount = asCents ? majorOrCents : toCents(majorOrCents);
+      const maxRaw = item.amount_max != null ? Number(item.amount_max) : majorOrCents;
+      const amountMax = asCents ? maxRaw || amount : toCents(maxRaw || majorOrCents);
       plannedPurchases.push({
         id: Number(item.id),
         name: item.name,
-        amount: asCents ? majorOrCents : toCents(majorOrCents),
+        amount,
+        amount_max: amountMax < amount ? amount : amountMax,
+        status: normalizePlannedPurchaseStatus(item.status),
         date: item.date,
         note: item.note ?? '',
         created_at: item.created_at || new Date().toISOString(),
@@ -188,7 +195,7 @@ export function parseBackupPayload(raw: string): BackupPayload {
   settings.money_as_cents = '1';
 
   return {
-    version: 6,
+    version: 7,
     exportedAt: typeof payload.exportedAt === 'string' ? payload.exportedAt : new Date().toISOString(),
     settings,
     wallets,
@@ -302,11 +309,13 @@ export async function restoreBackupPayload(payload: BackupPayload): Promise<void
 
     for (const item of payload.plannedPurchases ?? []) {
       await db.runAsync(
-        `INSERT INTO planned_purchases (id, name, amount, date, note, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO planned_purchases (id, name, amount, amount_max, status, date, note, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         item.id,
         item.name,
         item.amount,
+        item.amount_max ?? item.amount,
+        normalizePlannedPurchaseStatus(item.status),
         item.date,
         item.note ?? '',
         item.created_at || new Date().toISOString(),

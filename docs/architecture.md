@@ -42,7 +42,7 @@ Navigation: **native stack only** (no bottom tabs). `Home` is the hub; `History`
 | Money log (History) | Date range + filters: type, wallet, spend type, category, where-from |
 | Month review | Date range summary + spend-by-type bars |
 | Budgets | Currency, app lock, category limits, backup; income via Add income |
-| Planned purchases | List of planned buys with name, price, date, and note |
+| Planned purchases | List of planned buys with name, price range, date, status, and note |
 
 ## Data model (minimal)
 
@@ -114,7 +114,9 @@ Planning only — these rows do not change income, spent, or wallet balances.
 |-------|------|-------|
 | id | integer PK | |
 | name | text | What you plan to buy |
-| amount | integer | Planned price in **cents** (×100); UI converts |
+| amount | integer | Lowest planned price in **cents** (×100); UI converts |
+| amount_max | integer | Highest planned price in **cents**. Same as `amount` when the price is exact |
+| status | text | `planned`, `bought`, or `cancelled` |
 | date | text | Local `YYYY-MM-DD HH:mm` |
 | note | text | Optional |
 | created_at | text | ISO |

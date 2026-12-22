@@ -2,6 +2,8 @@ export type CategoryType = 'needs' | 'wants' | 'culture' | 'unexpected';
 
 export type TransactionKind = 'expense' | 'income' | 'transfer';
 
+export type PlannedPurchaseStatus = 'planned' | 'bought' | 'cancelled';
+
 export type Wallet = {
   id: number;
   name: string;
@@ -59,7 +61,11 @@ export type TransactionWithCategory = Transaction & {
 export type PlannedPurchase = {
   id: number;
   name: string;
+  /** Lowest planned price. */
   amount: number;
+  /** Highest planned price. Same as amount when the price is exact. */
+  amount_max: number;
+  status: PlannedPurchaseStatus;
   date: string;
   note: string;
   created_at: string;

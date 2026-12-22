@@ -1,7 +1,7 @@
 import { BottomSheet } from '@/components/BottomSheet';
 import { DateTimePickerField } from '@/components/DateTimePickerField';
 import { FieldError } from '@/components/FieldError';
-import { amountInputClassName, inputClassName } from '@/components/formStyles';
+import { amountInputClassName, chipClassName, inputClassName } from '@/components/formStyles';
 import {
   createPlannedPurchase,
   deletePlannedPurchase,
@@ -10,8 +10,10 @@ import {
 } from '@/db/plannedPurchases';
 import type { RootStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
+import type { PlannedPurchaseStatus } from '@/types';
 import { normalizeDateTime, toDateTime } from '@/utils/dates';
 import { sanitizeMoneyInput } from '@/utils/money';
+import { PLANNED_PURCHASE_STATUSES } from '@/utils/plannedPurchases';
 import { validateAmount, validateDateTime, validateRequired } from '@/utils/validation';
 
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -24,6 +26,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'PlannedPurchaseForm'>;
 type FormValues = {
   name: string;
   amount: string;
+  amountMax: string;
+  status: PlannedPurchaseStatus;
   note: string;
   date: string;
 };
@@ -36,10 +40,12 @@ export function PlannedPurchaseFormScreen({ navigation, route }: Props) {
   const [saving, setSaving] = useState(false);
   const close = () => navigation.goBack();
 
-  const { control, handleSubmit, reset, formState } = useForm<FormValues>({
+  const { control, handleSubmit, reset, watch, formState } = useForm<FormValues>({
     defaultValues: {
       name: '',
       amount: '',
+      amountMax: '',
+      status: 'planned',
       note: '',
       date: toDateTime(),
     },
@@ -47,6 +53,7 @@ export function PlannedPurchaseFormScreen({ navigation, route }: Props) {
     reValidateMode: 'onChange',
   });
   const { errors } = formState;
+  const lowestPrice = watch('amount');
 
   useEffect(() => {
     if (purchaseId == null) return;
@@ -63,6 +70,8 @@ export function PlannedPurchaseFormScreen({ navigation, route }: Props) {
         reset({
           name: row.name,
           amount: String(row.amount),
+          amountMax: String(row.amount_max),
+          status: row.status,
           note: row.note ?? '',
           date: normalizeDateTime(row.date),
         });
@@ -84,7 +93,12 @@ export function PlannedPurchaseFormScreen({ navigation, route }: Props) {
 
   const onSubmit = handleSubmit(async (values) => {
     const amount = Number(values.amount);
+    const amountMax = values.amountMax.trim() ? Number(values.amountMax) : amount;
     const date = normalizeDateTime(values.date.trim() || toDateTime());
+    if (amountMax < amount) {
+      Alert.alert('Check the price range', 'Highest price must be the same or more than the lowest price.');
+      return;
+    }
     try {
       setSaving(true);
       if (isEdit && purchaseId != null) {
@@ -92,6 +106,8 @@ export function PlannedPurchaseFormScreen({ navigation, route }: Props) {
           id: purchaseId,
           name: values.name,
           amount,
+          amountMax,
+          status: values.status,
           date,
           note: values.note,
         });
@@ -99,6 +115,8 @@ export function PlannedPurchaseFormScreen({ navigation, route }: Props) {
         await createPlannedPurchase({
           name: values.name,
           amount,
+          amountMax,
+          status: values.status,
           date,
           note: values.note,
         });
@@ -166,27 +184,96 @@ export function PlannedPurchaseFormScreen({ navigation, route }: Props) {
         <FieldError message={errors.name?.message} />
       </View>
 
+      <View className="flex-row gap-3">
+        <View className="flex-1 gap-2">
+          <Text className={`text-sm font-medium ${errors.amount ? 'text-rose-700' : 'text-stone-700'}`}>
+            Lowest price
+          </Text>
+          <Controller
+            control={control}
+            name="amount"
+            rules={{ validate: validateAmount }}
+            render={({ field: { onChange, onBlur, value } }) => (
+              <TextInput
+                className={amountInputClassName(!!errors.amount)}
+                keyboardType="decimal-pad"
+                placeholder="0"
+                value={value}
+                onChangeText={(text) => onChange(sanitizeMoneyInput(text))}
+                onBlur={onBlur}
+                accessibilityLabel="Lowest planned price"
+              />
+            )}
+          />
+          <FieldError message={errors.amount?.message} />
+        </View>
+        <View className="flex-1 gap-2">
+          <Text
+            className={`text-sm font-medium ${errors.amountMax ? 'text-rose-700' : 'text-stone-700'}`}
+          >
+            Highest price
+          </Text>
+          <Controller
+            control={control}
+            name="amountMax"
+            rules={{
+              validate: (value) => {
+                if (!value.trim()) return true;
+                const highest = validateAmount(value);
+                if (highest !== true) return highest;
+                const lowest = Number(lowestPrice);
+                if (Number.isFinite(lowest) && Number(value) < lowest) {
+                  return 'Must be the same or more';
+                }
+                return true;
+              },
+            }}
+            render={({ field: { onChange, onBlur, value } }) => (
+              <TextInput
+                className={amountInputClassName(!!errors.amountMax)}
+                keyboardType="decimal-pad"
+                placeholder="Same"
+                value={value}
+                onChangeText={(text) => onChange(sanitizeMoneyInput(text))}
+                onBlur={onBlur}
+                accessibilityLabel="Highest planned price"
+              />
+            )}
+          />
+          <FieldError message={errors.amountMax?.message} />
+        </View>
+      </View>
+      <Text className="text-xs text-stone-500">
+        Leave highest empty if you already know one price.
+      </Text>
+
       <View className="gap-2">
-        <Text className={`text-sm font-medium ${errors.amount ? 'text-rose-700' : 'text-stone-700'}`}>
-          Price
-        </Text>
+        <Text className="text-sm font-medium text-stone-700">Status</Text>
         <Controller
           control={control}
-          name="amount"
-          rules={{ validate: validateAmount }}
-          render={({ field: { onChange, onBlur, value } }) => (
-            <TextInput
-              className={amountInputClassName(!!errors.amount)}
-              keyboardType="decimal-pad"
-              placeholder="0"
-              value={value}
-              onChangeText={(text) => onChange(sanitizeMoneyInput(text))}
-              onBlur={onBlur}
-              accessibilityLabel="Planned purchase price"
-            />
+          name="status"
+          render={({ field: { onChange, value } }) => (
+            <View className="flex-row flex-wrap gap-2">
+              {PLANNED_PURCHASE_STATUSES.map((status) => {
+                const selected = value === status.id;
+                return (
+                  <Pressable
+                    key={status.id}
+                    onPress={() => onChange(status.id)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={status.label}
+                    className={chipClassName(selected, false)}
+                  >
+                    <Text className={`text-sm ${selected ? 'text-white' : 'text-stone-800'}`}>
+                      {status.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           )}
         />
-        <FieldError message={errors.amount?.message} />
       </View>
 
       <Controller
